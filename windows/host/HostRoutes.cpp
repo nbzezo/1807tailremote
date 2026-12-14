@@ -1,4 +1,5 @@
 #include "HostInternal.h"
+#include "I18n.h"
 #include "DisplayModes.h"
 #include "Service.h"
 #include "VirtualDisplay.h"
@@ -207,6 +208,9 @@ void registerCommonRoutes(http::Server& srv, bool isDirect, const bool& test,
         auto payload = doc.root();
         const bool hostLocal = !isDirect && local(r);
         auto outputs = available();
+        // Read settings.json before taking the host mutex.
+        const std::string langPref = languagePreference();
+        const std::string lang = i18n::resolveLanguage(langPref);
         std::lock_guard lock(mutex);
         payload.set("name", deviceName())
                .set("platform", "windows")
@@ -233,6 +237,8 @@ void registerCommonRoutes(http::Server& srv, bool isDirect, const bool& test,
         payload.set("connections", static_cast<uint64_t>(sessions.size()))
                .set("networkError", net.error)
                .set("launchAtLogin", launchAtLogin())
+               .set("language", lang)
+               .set("languagePreference", langPref)
                .set("remoteUnlock", serviceInstalled())
                .set("displayModes", physicalModes)
                .set("virtualDisplays", physicalModes)

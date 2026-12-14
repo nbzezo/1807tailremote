@@ -36,6 +36,8 @@ struct Snapshot {
     int directPort = 7444;
     std::wstring directError;
     std::vector<DirectAddress> directAddresses;
+    // Stays a cheap system lookup: the global `model` is built during static init, before
+    // settings.json may be read. fetch() and runPanel() apply the saved preference.
     std::string language = tv::i18n::detectSystemLanguage();
     std::string deviceType = tv::deviceType();
     std::string skippedUpdateVersion;
@@ -126,6 +128,7 @@ inline tv::JsonDoc request(HINTERNET connection, const wchar_t *path, std::strin
 inline Snapshot fetch(std::optional<bool> setting) {
     Snapshot s;
     s.writeFailed = setting.has_value();
+    s.language = tv::resolvedLanguage(); // saved tray-menu choice; /api/status overrides below
     s.remoteUnlock = serviceInstalled();
     Internet http(WinHttpOpen(L"TailRemote", WINHTTP_ACCESS_TYPE_NO_PROXY, nullptr, nullptr, 0),
                   WinHttpCloseHandle);
@@ -146,6 +149,8 @@ inline Snapshot fetch(std::optional<bool> setting) {
         return s;
     auto status = statusDoc.root();
     s.skippedUpdateVersion = status.str("skippedUpdateVersion");
+    if (auto lang = status.str("language"); tv::i18n::isSupportedLanguage(lang))
+        s.language = std::move(lang);
     s.name = wide(status.str("name"));
     if (auto dt = status.str("deviceType"); !dt.empty()) s.deviceType = std::move(dt);
     s.url = wide(status.str("url"));

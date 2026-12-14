@@ -534,6 +534,7 @@ static const wchar_t *localeForLanguage(const std::string &lang) {
     if (lang == "fr") return L"fr-FR";
     if (lang == "es") return L"es-ES";
     if (lang == "pt") return L"pt-BR";
+    if (lang == "vi") return L"vi-VN";
     if (lang == "en") return L"en-US";
     return nullptr;
 }
