@@ -1573,6 +1573,11 @@ function resolveLanguage() {
 
 currentLang = resolveLanguage();
 
+// Recently produced strings -> [key, vars], so text already placed in the DOM can be
+// re-translated after a language switch (see retranslate).
+const recentTranslations = new Map();
+const RECENT_TRANSLATIONS_MAX = 200;
+
 export function t(key, vars) {
   const table = DICT[currentLang] || DICT.en;
   let text = table[key] ?? DICT.en[key] ?? key;
@@ -1581,7 +1586,19 @@ export function t(key, vars) {
       text = text.replaceAll('{' + k + '}', String(v));
     }
   }
+  recentTranslations.delete(text);
+  recentTranslations.set(text, [key, vars]);
+  if (recentTranslations.size > RECENT_TRANSLATIONS_MAX) {
+    recentTranslations.delete(recentTranslations.keys().next().value);
+  }
   return text;
+}
+
+// Returns text produced by an earlier t() call in the current language; other text
+// (host error messages, names) is returned unchanged.
+export function retranslate(text) {
+  const source = recentTranslations.get(text);
+  return source ? t(source[0], source[1]) : text;
 }
 
 export function applyDomI18n(root = document) {
