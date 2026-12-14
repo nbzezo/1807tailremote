@@ -1601,6 +1601,17 @@ dialog select:hover {
   justify-content: space-between;
   padding: 7px 0;
   gap: 12px;
+  font-size: 14px;
+  font-weight: 500;
+}
+#panelContent .segmented button,
+#panelContent select {
+  font-size: 13px;
+  font-weight: 500;
+}
+#panelContent select {
+  padding-top: 5px;
+  padding-bottom: 5px;
 }
 #panelContent .sub {
   margin: 8px 0 4px;
@@ -1622,7 +1633,7 @@ dialog select:hover {
 }
 #panelContent details summary {
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--faint);
 }
 .displayMode {
