@@ -60,6 +60,7 @@ const DICT = {
     'toolbar.mouse': 'Mouse',
     'toolbar.mouseAria': 'Toggle mouse buttons',
     'toolbar.keys': 'Keys',
+    'toolbar.keyboard': 'Keyboard',
     'toolbar.fullscreen': 'Full screen',
     'toolbar.exitFullscreen': 'Exit full screen',
     'toolbar.fullscreenAria': 'Toggle full screen',
@@ -1490,7 +1491,97 @@ const LANGUAGE_DICT = {
   vi: { 'panel.language': 'Ngôn ngữ', 'panel.languageSystem': 'Theo hệ thống ({lang})' },
 };
 
-for (const table of [UPDATE_DICT, LANGUAGE_DICT]) {
+const DIAG_DICT = {
+  'zh-Hans': {
+    'toolbar.keyboard': '键盘',
+    'conn.diagIce': 'ICE {state} · 正在等待对等连接…',
+    'conn.diagNoVideo': 'ICE 已连接 · 正在等待第一帧画面…',
+    'conn.diagDecode': 'ICE 已连接 · 已接收 {pkts} 个包，已解码 {decoded} 帧',
+    'conn.noWebRTC': '此浏览器不支持 WebRTC。',
+    'wol.failed': '无法唤醒设备',
+    'panel.relayFixPrompt': '阅读 https://tailremote.com/SKILL.md，诊断 {host} 上的 TailRemote 为什么通过 {path}{detail} 中继，然后帮我切换到直连 P2P 连接。',
+    'transfer.networkError': '上传时发生网络错误。',
+  },
+  'zh-Hant': {
+    'toolbar.keyboard': '鍵盤',
+    'conn.diagIce': 'ICE {state} · 正在等待對等連線…',
+    'conn.diagNoVideo': 'ICE 已連線 · 正在等待第一幀畫面…',
+    'conn.diagDecode': 'ICE 已連線 · 已接收 {pkts} 個封包，已解碼 {decoded} 幀',
+    'conn.noWebRTC': '此瀏覽器不支援 WebRTC。',
+    'wol.failed': '無法喚醒裝置',
+    'panel.relayFixPrompt': '閱讀 https://tailremote.com/SKILL.md，診斷 {host} 上的 TailRemote 為什麼透過 {path}{detail} 中繼，然後幫我切換到直連 P2P 連線。',
+    'transfer.networkError': '上傳時發生網路錯誤。',
+  },
+  ja: {
+    'toolbar.keyboard': 'キーボード',
+    'conn.diagIce': 'ICE {state} · ピア接続を待機中…',
+    'conn.diagNoVideo': 'ICE 接続済み · 最初の映像フレームを待機中…',
+    'conn.diagDecode': 'ICE 接続済み · {pkts} パケット受信、{decoded} フレームをデコード',
+    'conn.noWebRTC': 'このブラウザーは WebRTC に対応していません。',
+    'wol.failed': 'デバイスを起動できませんでした',
+    'panel.relayFixPrompt': 'https://tailremote.com/SKILL.md を読み、{host} の TailRemote が {path}{detail} 経由で中継されている理由を診断して、直接 P2P 接続に切り替える手助けをしてください。',
+    'transfer.networkError': 'アップロード中にネットワークエラーが発生しました。',
+  },
+  ko: {
+    'toolbar.keyboard': '키보드',
+    'conn.diagIce': 'ICE {state} · 피어 연결 대기 중…',
+    'conn.diagNoVideo': 'ICE 연결됨 · 첫 번째 영상 프레임 대기 중…',
+    'conn.diagDecode': 'ICE 연결됨 · 패킷 {pkts}개 수신, {decoded}개 디코딩',
+    'conn.noWebRTC': '이 브라우저는 WebRTC를 지원하지 않습니다.',
+    'wol.failed': '기기를 깨울 수 없습니다',
+    'panel.relayFixPrompt': 'https://tailremote.com/SKILL.md 를 읽고 {host}의 TailRemote가 {path}{detail}를 통해 릴레이되는 이유를 진단한 다음, 직접 P2P 연결로 전환하도록 도와주세요.',
+    'transfer.networkError': '업로드 중 네트워크 오류가 발생했습니다.',
+  },
+  de: {
+    'toolbar.keyboard': 'Tastatur',
+    'conn.diagIce': 'ICE {state} · warte auf Peer-Verbindung…',
+    'conn.diagNoVideo': 'ICE verbunden · warte auf das erste Videobild…',
+    'conn.diagDecode': 'ICE verbunden · {pkts} Pakete empfangen, {decoded} dekodiert',
+    'conn.noWebRTC': 'Dieser Browser unterstützt kein WebRTC.',
+    'wol.failed': 'Gerät konnte nicht aufgeweckt werden',
+    'panel.relayFixPrompt': 'Lies https://tailremote.com/SKILL.md, finde heraus, warum TailRemote auf {host} über {path}{detail} weitergeleitet wird, und hilf mir, auf eine direkte P2P-Verbindung umzustellen.',
+    'transfer.networkError': 'Netzwerkfehler beim Hochladen.',
+  },
+  fr: {
+    'toolbar.keyboard': 'Clavier',
+    'conn.diagIce': 'ICE {state} · en attente de la connexion pair à pair…',
+    'conn.diagNoVideo': 'ICE connecté · en attente de la première image vidéo…',
+    'conn.diagDecode': 'ICE connecté · {pkts} paquets reçus, {decoded} décodés',
+    'conn.noWebRTC': 'Ce navigateur ne prend pas en charge WebRTC.',
+    'wol.failed': 'Impossible de réveiller l’appareil',
+    'panel.relayFixPrompt': 'Lis https://tailremote.com/SKILL.md, diagnostique pourquoi TailRemote sur {host} passe par un relais via {path}{detail}, puis aide-moi à passer à une connexion P2P directe.',
+    'transfer.networkError': 'Erreur réseau pendant l’envoi.',
+  },
+  es: {
+    'toolbar.keyboard': 'Teclado',
+    'conn.diagIce': 'ICE {state} · esperando la conexión entre pares…',
+    'conn.diagNoVideo': 'ICE conectado · esperando el primer fotograma de vídeo…',
+    'conn.diagDecode': 'ICE conectado · {pkts} paquetes recibidos, {decoded} decodificados',
+    'conn.noWebRTC': 'Este navegador no es compatible con WebRTC.',
+    'wol.failed': 'No se pudo activar el dispositivo',
+    'panel.relayFixPrompt': 'Lee https://tailremote.com/SKILL.md, diagnostica por qué TailRemote en {host} pasa por un relé a través de {path}{detail} y ayúdame a cambiar a una conexión P2P directa.',
+    'transfer.networkError': 'Error de red durante la subida.',
+  },
+  pt: {
+    'toolbar.keyboard': 'Teclado',
+    'conn.diagIce': 'ICE {state} · aguardando a conexão ponto a ponto…',
+    'conn.diagNoVideo': 'ICE conectado · aguardando o primeiro quadro de vídeo…',
+    'conn.diagDecode': 'ICE conectado · {pkts} pacotes recebidos, {decoded} decodificados',
+    'conn.noWebRTC': 'Este navegador não é compatível com WebRTC.',
+    'wol.failed': 'Não foi possível despertar o dispositivo',
+    'panel.relayFixPrompt': 'Leia https://tailremote.com/SKILL.md, diagnostique por que o TailRemote em {host} está sendo retransmitido via {path}{detail} e me ajude a mudar para uma conexão P2P direta.',
+    'transfer.networkError': 'Erro de rede durante o envio.',
+  },
+  vi: {
+    'toolbar.keyboard': 'Bàn phím',
+    'conn.diagIce': 'ICE {state} · đang chờ kết nối ngang hàng…',
+    'conn.diagNoVideo': 'ICE đã kết nối · đang chờ khung hình đầu tiên…',
+    'conn.diagDecode': 'ICE đã kết nối · đã nhận {pkts} gói, đã giải mã {decoded}',
+    'panel.relayFixPrompt': 'Đọc https://tailremote.com/SKILL.md, chẩn đoán vì sao TailRemote trên {host} đang đi qua relay {path}{detail}, rồi giúp tôi chuyển sang kết nối P2P trực tiếp.',
+  },
+};
+
+for (const table of [UPDATE_DICT, LANGUAGE_DICT, DIAG_DICT]) {
   for (const [lang, entries] of Object.entries(table)) {
     if (DICT[lang]) Object.assign(DICT[lang], entries);
   }

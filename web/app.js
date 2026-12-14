@@ -230,7 +230,9 @@ function startViewer() {
   document.addEventListener('fullscreenchange', () => {
     const active = Boolean(document.fullscreenElement);
     syncFullscreenButton();
-    if (active) navigator.keyboard?.lock?.(['Escape']).catch(() => {});
+    // Lock every key so browser shortcuts (Ctrl+W, Ctrl+T, Ctrl+N…) reach the remote desktop;
+    // the browser still exits full screen when Esc is held down.
+    if (active) navigator.keyboard?.lock?.().catch(() => {});
     else navigator.keyboard?.unlock?.();
   });
   window.addEventListener('resize', syncFullscreenButton);
@@ -240,6 +242,33 @@ function startViewer() {
     else if (!isMacStandalone() && !isOsFullscreen()) await $('viewer').requestFullscreen();
     stage.focus({ preventScroll: true });
   };
+
+  // Keep phones and tablets from dimming while the stream plays. The browser drops the lock
+  // whenever the page is hidden, so it is requested again on return.
+  let wakeLock = null;
+  let wakeLockPending = false;
+  const syncWakeLock = async () => {
+    const want = document.visibilityState === 'visible' && Boolean(video.srcObject) && !video.paused && !video.ended;
+    if (want && !wakeLock && !wakeLockPending && navigator.wakeLock) {
+      wakeLockPending = true;
+      try {
+        const lock = await navigator.wakeLock.request('screen');
+        lock.addEventListener('release', () => { if (wakeLock === lock) wakeLock = null; });
+        wakeLock = lock;
+      } catch {
+        // Denied (battery saver, insecure context): the screen simply follows the OS timeout.
+      } finally {
+        wakeLockPending = false;
+      }
+      if (wakeLock && !(document.visibilityState === 'visible' && !video.paused)) syncWakeLock();
+    } else if (!want && wakeLock) {
+      const lock = wakeLock;
+      wakeLock = null;
+      lock.release().catch(() => {});
+    }
+  };
+  for (const type of ['playing', 'pause', 'emptied', 'ended']) video.addEventListener(type, syncWakeLock);
+  document.addEventListener('visibilitychange', syncWakeLock);
 
   let hasPlayedFirstFrame = false;
   let initialHideUntil = 0;
