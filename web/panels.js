@@ -1,6 +1,12 @@
 import { api } from './api.js';
 import { displayModeControls, windowsDisplayModes } from './display-mode.js';
-import { t } from './i18n.js';
+import {
+  LANGUAGE_NAMES,
+  detectBrowserLanguage,
+  getLanguagePreference,
+  setLanguagePreference,
+  t,
+} from './i18n.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -491,6 +497,27 @@ export function installPanels({
         refreshHud();
       },
     );
+    const languageRow = selectField(
+      content,
+      t('panel.language'),
+      [
+        ['system', t('panel.languageSystem', { lang: LANGUAGE_NAMES[detectBrowserLanguage()] || 'English' })],
+        ...Object.entries(LANGUAGE_NAMES),
+      ],
+      getLanguagePreference(),
+      (value) => {
+        // A real language change closes open panels (see app.js); reopen this one, re-rendered.
+        const reopen = () => {
+          if (panel.open) return;
+          $('qualityButton').onclick();
+          content.querySelector('select[data-language]')?.focus({ preventScroll: true });
+        };
+        panel.addEventListener('close', reopen, { once: true });
+        setLanguagePreference(value);
+        if (panel.open) panel.removeEventListener('close', reopen);
+      },
+    );
+    languageRow.querySelector('select').dataset.language = '';
     const details = el('details');
     const summary = el('summary', t('panel.advanced'));
     details.append(summary);
