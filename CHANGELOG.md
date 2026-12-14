@@ -7,6 +7,7 @@ Each release section is the single source of truth for GitHub Release notes (ext
 
 ### Highlights
 - **Web viewer language picker & Vietnamese**: Choose the interface language under **Stream → Language** instead of always following the browser/system language; the choice is saved per browser and **System** restores automatic detection. Adds Vietnamese (Tiếng Việt) as the 10th web viewer locale.
+- **Windows host language menu & Vietnamese**: Right-click the tray icon → **Language** to choose **Follow System** or a specific language for the tray menu and control panel; the choice is saved in `settings.json` and the open panel switches within a couple of seconds. The Windows host and installer now include Vietnamese.
 
 ## v2.0.0 (2026-12-12)
 

@@ -788,6 +788,8 @@ using namespace panel_ui;
 
 namespace tv {
 int runPanel(HINSTANCE instance, std::wstring_view argStr, int show) {
+    // Start in the saved language so the first frame does not flash the system language.
+    model.language = tv::resolvedLanguage();
     if (argStr.find(L"--check-updates-silent") != std::wstring_view::npos)
         startupSilentCheck = true;
     else if (argStr.find(L"--check-updates") != std::wstring_view::npos)

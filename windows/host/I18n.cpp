@@ -7,9 +7,9 @@
 namespace tv::i18n {
 namespace {
 
-constexpr int kLangCount = 9;
+constexpr int kLangCount = 10;
 constexpr std::array<const char*, kLangCount> kLangCodes = {
-    "en", "zh-Hans", "zh-Hant", "ja", "ko", "de", "fr", "es", "pt"
+    "en", "zh-Hans", "zh-Hant", "ja", "ko", "de", "fr", "es", "pt", "vi"
 };
 
 int langIndex(std::string_view code) {
@@ -114,6 +114,7 @@ constexpr Table kEn = {
     "{n}m ago",
     "{n}h ago",
     "{n}d ago",
+    "Language",
 
     // English-only technical errors
     "Enabled, but no active IPv4 network interface was found.",
@@ -216,7 +217,8 @@ constexpr Table kZhHans = {
     "刚刚",
     "{n} 分钟前",
     "{n} 小时前",
-    "{n} 天前"
+    "{n} 天前",
+    "语言"
 };
 
 constexpr Table kZhHant = {
@@ -304,7 +306,8 @@ constexpr Table kZhHant = {
     "剛剛",
     "{n} 分鐘前",
     "{n} 小時前",
-    "{n} 天前"
+    "{n} 天前",
+    "語言"
 };
 
 constexpr Table kJa = {
@@ -392,7 +395,8 @@ constexpr Table kJa = {
     "たった今",
     "{n}分前",
     "{n}時間前",
-    "{n}日前"
+    "{n}日前",
+    "言語"
 };
 
 constexpr Table kKo = {
@@ -480,7 +484,8 @@ constexpr Table kKo = {
     "방금 전",
     "{n}분 전",
     "{n}시간 전",
-    "{n}일 전"
+    "{n}일 전",
+    "언어"
 };
 
 constexpr Table kDe = {
@@ -568,7 +573,8 @@ constexpr Table kDe = {
     "gerade eben",
     "vor {n} Min.",
     "vor {n} Std.",
-    "vor {n} T."
+    "vor {n} T.",
+    "Sprache"
 };
 
 constexpr Table kFr = {
@@ -656,7 +662,8 @@ constexpr Table kFr = {
     "à l’instant",
     "il y a {n} min",
     "il y a {n} h",
-    "il y a {n} j"
+    "il y a {n} j",
+    "Langue"
 };
 
 constexpr Table kEs = {
@@ -744,7 +751,8 @@ constexpr Table kEs = {
     "ahora mismo",
     "hace {n} min",
     "hace {n} h",
-    "hace {n} d"
+    "hace {n} d",
+    "Idioma"
 };
 
 constexpr Table kPt = {
@@ -832,15 +840,109 @@ constexpr Table kPt = {
     "agora",
     "há {n} min",
     "há {n} h",
-    "há {n} d"
+    "há {n} d",
+    "Idioma"
+};
+
+constexpr Table kVi = {
+    "TailRemote",
+    "Mở TailRemote",
+    "Kiểm tra cập nhật…",
+    "Thoát",
+    "Đang khởi động…",
+    "Ngoại tuyến",
+    "Không có màn hình",
+    "Sẵn sàng",
+    "{n} đang kết nối",
+    "Chia sẻ PC này",
+    "PC này",
+    "Đang khởi động host Windows…",
+    "Đang chờ host Windows…",
+    "Quét bằng điện thoại hoặc sao chép liên kết",
+    "Đang kết nối tới Tailscale…",
+    "Hãy kết nối hoặc bật một màn hình để chia sẻ PC này.",
+    "Sao chép liên kết",
+    "Đã sao chép",
+    "Mạng trực tiếp",
+    "Cho phép thêm Wi-Fi, EasyTier, NetBird hoặc WireGuard",
+    "Mọi giao diện mạng đang bật · chọn địa chỉ để chia sẻ",
+    "Nhấp để đổi cổng",
+    "Cổng mạng trực tiếp",
+    "1024–65535 (trừ 7443 và 17581)",
+    "Áp dụng",
+    "Đặt lại liên kết chia sẻ và mã truy cập",
+    "Cổng phải nằm trong khoảng 1024–65535 (trừ 7443 và 17581).",
+    "Thiết bị của tôi",
+    "Đang tìm thiết bị…",
+    "Chưa có thiết bị nào khác. Hãy mở TailRemote trên máy tính khác.",
+    "Trực tuyến",
+    "Trực tuyến gần đây",
+    "Kết nối",
+    "Đã kết nối",
+    "Hiển thị",
+    "Kết nối tới {name}, đang trực tuyến",
+    "Kết nối tới {name}, trực tuyến gần đây",
+    "Mở khóa từ xa",
+    "Cho phép truyền hình ảnh và mở khóa màn hình khóa Windows cùng hộp thoại UAC",
+    "Tự khởi động",
+    "Theo hệ thống",
+    "Kiểm tra cập nhật…",
+    "Có bản cập nhật",
+    "Bạn đang dùng bản mới nhất",
+    "TailRemote {version} là phiên bản mới nhất hiện nay.",
+    "Đang tải bản cập nhật…",
+    "Đang xác minh bản cập nhật…",
+    "Đang cài đặt bản cập nhật…",
+    "Thêm màn hình ảo",
+    "Gỡ màn hình ảo",
+    "Cài đặt màn hình ảo",
+    "Cài thành phần màn hình ảo miễn phí để tạo màn hình khớp với thiết bị điều khiển từ xa của bạn.",
+    "Cài đặt",
+    "Hủy",
+    "Đang tải driver màn hình ảo…",
+    "Đang xác minh SHA-256 và chữ ký…",
+    "Đang cài driver (hãy đồng ý hộp thoại UAC)…",
+    "Điều khiển máy tính từ xa nhanh và riêng tư cho Windows",
+    "Cho phép mở khóa từ xa và điều khiển UAC (khuyên dùng)",
+    "Tạo lối tắt trên màn hình nền",
+    "Thay đổi…",
+    "Quyền riêng tư và điều khoản",
+    "Cài đặt",
+    "Đang cài đặt TailRemote…",
+    "Đã cài đặt TailRemote",
+    "Mở TailRemote",
+    "Gỡ cài đặt TailRemote",
+    "Gỡ TailRemote, dịch vụ chạy nền và quy tắc tường lửa khỏi PC này.",
+    "Gỡ cài đặt",
+    "Đang gỡ TailRemote…",
+    "Đã gỡ TailRemote.",
+    "Đóng",
+    "Bật chứng chỉ HTTPS trong trang quản trị Tailscale",
+    "Mở trang quản trị",
+    "Sao chép cho AI",
+    "Đã sao chép · Dán vào AI",
+    "Ngoại tuyến",
+    "Đánh thức",
+    "Đã gửi gói đánh thức qua {host}",
+    "Không có thiết bị chuyển tiếp LAN",
+    "Đánh thức thất bại",
+    "vừa xong",
+    "{n} phút trước",
+    "{n} giờ trước",
+    "{n} ngày trước",
+    "Ngôn ngữ"
 };
 
 static_assert(kEn[static_cast<size_t>(Key::Count) - 1] != nullptr, "kEn must cover all keys");
-static_assert(kZhHans[static_cast<size_t>(Key::DirectStatusNoInterface)] == nullptr,
+static_assert(kVi[static_cast<size_t>(Key::TrayLanguage)] != nullptr &&
+                  kPt[static_cast<size_t>(Key::TrayLanguage)] != nullptr,
+              "Localized tables must reach TrayLanguage");
+static_assert(kZhHans[static_cast<size_t>(Key::DirectStatusNoInterface)] == nullptr &&
+                  kVi[static_cast<size_t>(Key::DirectStatusNoInterface)] == nullptr,
               "Non-English tables omit English-only technical errors and fall back to kEn");
 
 constexpr std::array<const Table*, kLangCount> kTables = {
-    &kEn, &kZhHans, &kZhHant, &kJa, &kKo, &kDe, &kFr, &kEs, &kPt
+    &kEn, &kZhHans, &kZhHant, &kJa, &kKo, &kDe, &kFr, &kEs, &kPt, &kVi
 };
 
 } // namespace
@@ -849,6 +951,7 @@ const std::vector<LanguageOption>& allOptions() {
     static const std::vector<LanguageOption> opts = {
         {"system",  L"Follow System"},
         {"en",      L"English"},
+        {"vi",      L"Tiếng Việt"},
         {"zh-Hans", L"简体中文"},
         {"zh-Hant", L"繁體中文"},
         {"ja",      L"日本語"},
@@ -884,6 +987,7 @@ std::string normalizePreference(std::string_view pref) {
     if (lower.starts_with("fr")) return "fr";
     if (lower.starts_with("es")) return "es";
     if (lower.starts_with("pt")) return "pt";
+    if (lower.starts_with("vi")) return "vi";
     if (lower.starts_with("en")) return "en";
     return "system";
 }
@@ -904,6 +1008,7 @@ std::string detectSystemLanguage() {
         if (tag.starts_with("fr")) return "fr";
         if (tag.starts_with("es")) return "es";
         if (tag.starts_with("pt")) return "pt";
+        if (tag.starts_with("vi")) return "vi";
         if (tag.starts_with("en")) return "en";
     }
     if (GetUserDefaultLocaleName(buf, LOCALE_NAME_MAX_LENGTH) > 0) {
@@ -918,6 +1023,7 @@ std::string detectSystemLanguage() {
         if (tag.starts_with("fr")) return "fr";
         if (tag.starts_with("es")) return "es";
         if (tag.starts_with("pt")) return "pt";
+        if (tag.starts_with("vi")) return "vi";
     }
     return "en";
 }
