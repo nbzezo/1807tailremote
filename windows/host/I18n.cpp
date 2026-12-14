@@ -7,9 +7,9 @@
 namespace tv::i18n {
 namespace {
 
-constexpr int kLangCount = 9;
+constexpr int kLangCount = 10;
 constexpr std::array<const char*, kLangCount> kLangCodes = {
-    "en", "zh-Hans", "zh-Hant", "ja", "ko", "de", "fr", "es", "pt"
+    "en", "zh-Hans", "zh-Hant", "ja", "ko", "de", "fr", "es", "pt", "vi"
 };
 
 int langIndex(std::string_view code) {
@@ -835,12 +835,101 @@ constexpr Table kPt = {
     "há {n} d"
 };
 
+constexpr Table kVi = {
+    "TailRemote",
+    "Mở TailRemote",
+    "Kiểm tra cập nhật…",
+    "Thoát",
+    "Đang khởi động…",
+    "Ngoại tuyến",
+    "Không có màn hình",
+    "Sẵn sàng",
+    "{n} đã kết nối",
+    "Chia sẻ máy này",
+    "Máy này",
+    "Đang khởi động máy chủ Windows…",
+    "Đang chờ máy chủ Windows…",
+    "Quét bằng điện thoại hoặc sao chép liên kết",
+    "Đang kết nối Tailscale…",
+    "Hãy kết nối hoặc bật một màn hình để chia sẻ máy này.",
+    "Sao chép liên kết",
+    "Đã sao chép",
+    "Mạng trực tiếp",
+    "Cho phép cả Wi-Fi, EasyTier, NetBird hoặc WireGuard",
+    "Mọi giao diện mạng đang hoạt động · chọn địa chỉ để chia sẻ",
+    "Bấm để đổi cổng",
+    "Cổng mạng trực tiếp",
+    "1024–65535 (trừ 7443 và 17581)",
+    "Áp dụng",
+    "Đặt lại liên kết chia sẻ và mã truy cập",
+    "Cổng phải nằm trong khoảng 1024 đến 65535 (trừ 7443 và 17581).",
+    "Thiết bị của tôi",
+    "Đang tìm thiết bị…",
+    "Chưa có thiết bị nào khác. Hãy mở TailRemote trên một máy tính khác.",
+    "Trực tuyến",
+    "Lần cuối trực tuyến",
+    "Kết nối",
+    "Đã kết nối",
+    "Hiện",
+    "Kết nối tới {name}, đang trực tuyến",
+    "Kết nối tới {name}, lần cuối trực tuyến",
+    "Mở khóa từ xa",
+    "Cho phép truyền hình ảnh và mở khóa màn hình khóa Windows cùng hộp thoại UAC",
+    "Mở khi đăng nhập",
+    "Theo hệ thống",
+    "Kiểm tra cập nhật…",
+    "Có bản cập nhật",
+    "Bạn đang dùng bản mới nhất",
+    "TailRemote {version} hiện là phiên bản mới nhất.",
+    "Đang tải bản cập nhật…",
+    "Đang xác minh bản cập nhật…",
+    "Đang cài đặt bản cập nhật…",
+    "Thêm màn hình ảo",
+    "Gỡ màn hình ảo",
+    "Cài đặt màn hình ảo",
+    "Cài thành phần màn hình ảo miễn phí để tạo màn hình khớp với thiết bị từ xa của bạn.",
+    "Cài đặt",
+    "Hủy",
+    "Đang tải trình điều khiển màn hình ảo…",
+    "Đang xác minh SHA-256 và chữ ký…",
+    "Đang cài trình điều khiển (hãy chấp nhận hộp thoại UAC)…",
+    "Điều khiển máy tính từ xa nhanh, riêng tư cho Windows",
+    "Cho phép mở khóa từ xa và điều khiển UAC (Khuyên dùng)",
+    "Tạo lối tắt trên màn hình nền",
+    "Thay đổi…",
+    "Quyền riêng tư & Điều khoản",
+    "Cài đặt",
+    "Đang cài đặt TailRemote…",
+    "Đã cài đặt TailRemote",
+    "Mở TailRemote",
+    "Gỡ cài đặt TailRemote",
+    "Gỡ TailRemote, dịch vụ chạy nền và quy tắc tường lửa khỏi máy này.",
+    "Gỡ cài đặt",
+    "Đang gỡ TailRemote…",
+    "Đã gỡ TailRemote.",
+    "Đóng",
+    "Bật chứng chỉ HTTPS trong trang quản trị Tailscale",
+    "Mở bảng điều khiển",
+    "Sao chép cho AI",
+    "Đã sao chép · Dán vào AI",
+    "Ngoại tuyến",
+    "Đánh thức",
+    "Đã gửi gói đánh thức qua {host}",
+    "Không có máy chuyển tiếp LAN",
+    "Đánh thức thất bại",
+    "vừa xong",
+    "{n} phút trước",
+    "{n} giờ trước",
+    "{n} ngày trước"
+};
+
 static_assert(kEn[static_cast<size_t>(Key::Count) - 1] != nullptr, "kEn must cover all keys");
+static_assert(kVi[static_cast<size_t>(Key::TimeDayAgoFmt)] != nullptr, "kVi must cover every translated key");
 static_assert(kZhHans[static_cast<size_t>(Key::DirectStatusNoInterface)] == nullptr,
               "Non-English tables omit English-only technical errors and fall back to kEn");
 
 constexpr std::array<const Table*, kLangCount> kTables = {
-    &kEn, &kZhHans, &kZhHant, &kJa, &kKo, &kDe, &kFr, &kEs, &kPt
+    &kEn, &kZhHans, &kZhHant, &kJa, &kKo, &kDe, &kFr, &kEs, &kPt, &kVi
 };
 
 } // namespace
@@ -857,6 +946,7 @@ const std::vector<LanguageOption>& allOptions() {
         {"fr",      L"Français"},
         {"es",      L"Español"},
         {"pt",      L"Português"},
+        {"vi",      L"Tiếng Việt"},
     };
     return opts;
 }
@@ -884,6 +974,7 @@ std::string normalizePreference(std::string_view pref) {
     if (lower.starts_with("fr")) return "fr";
     if (lower.starts_with("es")) return "es";
     if (lower.starts_with("pt")) return "pt";
+    if (lower.starts_with("vi")) return "vi";
     if (lower.starts_with("en")) return "en";
     return "system";
 }
@@ -904,6 +995,7 @@ std::string detectSystemLanguage() {
         if (tag.starts_with("fr")) return "fr";
         if (tag.starts_with("es")) return "es";
         if (tag.starts_with("pt")) return "pt";
+        if (tag.starts_with("vi")) return "vi";
         if (tag.starts_with("en")) return "en";
     }
     if (GetUserDefaultLocaleName(buf, LOCALE_NAME_MAX_LENGTH) > 0) {
@@ -918,6 +1010,7 @@ std::string detectSystemLanguage() {
         if (tag.starts_with("fr")) return "fr";
         if (tag.starts_with("es")) return "es";
         if (tag.starts_with("pt")) return "pt";
+        if (tag.starts_with("vi")) return "vi";
     }
     return "en";
 }

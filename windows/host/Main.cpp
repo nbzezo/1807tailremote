@@ -115,7 +115,8 @@ LRESULT CALLBACK messages(HWND window, UINT msg, WPARAM w, LPARAM l) {
         auto lang = tv::resolvedLanguage();
         HMENU menu = CreatePopupMenu();
         AppendMenuW(menu, MF_STRING, 1, tv::i18n::tr(lang, tv::i18n::Key::TrayOpen).c_str());
-        AppendMenuW(menu, MF_STRING, 3, tv::i18n::tr(lang, tv::i18n::Key::TrayCheckUpdates).c_str());
+        if (tv::updater::updatesEnabled())
+            AppendMenuW(menu, MF_STRING, 3, tv::i18n::tr(lang, tv::i18n::Key::TrayCheckUpdates).c_str());
         AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
         AppendMenuW(menu, MF_STRING, 2, tv::i18n::tr(lang, tv::i18n::Key::TrayQuit).c_str());
         POINT pt{}; GetCursorPos(&pt); SetForegroundWindow(window);

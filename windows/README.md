@@ -10,6 +10,16 @@ Use PowerShell, CMake 3.24+, Visual Studio 2022 C++ Build Tools with the target 
 .\windows\build.ps1 -Architecture x64
 ```
 
+### Automatic updates
+
+A build only checks for updates when it is given the HTTPS URL of a `latest.json` manifest at build time; without one, update checks are off and the tray hides **Check for Updates…**. This keeps a self-built copy from being replaced by someone else's release.
+
+```powershell
+.\windows\build.ps1 -Architecture x64 -UpdateManifestUrl https://updates.example.com/latest.json
+```
+
+`build.ps1` also reads the `TAILREMOTE_UPDATE_MANIFEST_URL` environment variable, and the release workflow passes the repository variable of the same name. The manifest format is produced by `scripts/generate-latest-json.mjs`.
+
 No MSYS2, MinGW, or FFmpeg toolchain is required - hardware encoding uses native Windows Media Foundation directly with zero third-party DLLs, and media transport uses the in-tree C TailRTC core.
 
 The host advertises hardware H.265 (HEVC Main Level 5.2) alongside H.264 when a low-latency hardware HEVC encoder is verified at startup, and selects the requested or preferred codec at session startup. It samples encoders available on the capture adapter, tests other adapters when the local choices miss the frame deadline, and falls back to H.264 (with software Media Foundation as last resort) when hardware HEVC is unavailable. The browser can receive WASAPI loopback audio via TailOpus (in-tree RFC 6716 CELT encoder). Encoder availability depends on the GPU driver and installed media components. Windows N editions require the appropriate media components. Desktop Duplication provides the main capture path. The optional monitor/window capture fallback uses Windows Graphics Capture interop available from Windows 10 version 1903. In Display, choose a supported physical resolution or match the viewer's pixel dimensions. Windows keeps the current DPI scaling. Restore returns to the original mode, and closing the last viewer restores temporary changes after a three-second grace period. Virtual displays are supported via 1-click guided installation of the open-source Windows Virtual Display Driver (with Cloudflare R2 mirror and SHA-256 verification).

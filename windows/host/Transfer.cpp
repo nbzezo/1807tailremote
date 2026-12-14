@@ -1028,10 +1028,19 @@ bool Transfer::createUploadEntry(bool isDirectory, const std::string& rawFilenam
     return true;
 }
 
+// Download tokens are bearer secrets; compare without an early exit on the first differing byte.
+static bool sameToken(std::string_view a, std::string_view b) {
+    if (a.empty() || a.size() != b.size()) return false;
+    unsigned char diff = 0;
+    for (size_t i = 0; i < a.size(); ++i)
+        diff |= static_cast<unsigned char>(a[i]) ^ static_cast<unsigned char>(b[i]);
+    return diff == 0;
+}
+
 std::optional<Transfer::DownloadEntry> Transfer::lookupDownload(const std::string& token) const {
     std::lock_guard lock(mutex_);
     for (const auto& [key, entry] : downloads_) {
-        if (key == token) {
+        if (sameToken(key, token)) {
             if (fs::isRegularFile(entry.path)) return entry;
             return std::nullopt;
         }

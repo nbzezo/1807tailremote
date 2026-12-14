@@ -18,6 +18,7 @@ import json
 import os
 import platform
 import queue
+import secrets
 import shutil
 import socket
 import struct
@@ -416,6 +417,13 @@ class Diagnostics:
             msg = " ".join(parts) or "console.error"
             with self.lock:
                 self.console_errors.append(msg.splitlines()[0][:240])
+        elif method == "Log.entryAdded":
+            # Browser-generated messages, e.g. Content-Security-Policy violations.
+            entry = params.get("entry") or {}
+            if entry.get("level") != "error" or _is_extension_url(entry.get("url")):
+                return
+            with self.lock:
+                self.console_errors.append(f"[{entry.get('source')}] {str(entry.get('text'))[:240]}")
         elif method == "Network.responseReceived":
             resp = params.get("response") or {}
             url = str(resp.get("url") or "")
@@ -430,6 +438,13 @@ class Diagnostics:
 # ---------------------------------------------------------------------------
 # Mock HTTP server for minified web/ assets
 # ---------------------------------------------------------------------------
+
+CSP_TEMPLATE = (
+    "default-src 'self'; script-src 'self' 'nonce-{nonce}'; style-src 'self'; img-src 'self' data: blob:; "
+    "media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; "
+    "frame-ancestors 'none'"
+)
+
 
 class SmokeHTTPHandler(http.server.SimpleHTTPRequestHandler):
     extensions_map = {
@@ -458,8 +473,29 @@ class SmokeHTTPHandler(http.server.SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _send_index(self) -> None:
+        # Mirrors windows/host/HostRoutes.cpp: inline initial status, a fresh script nonce and the
+        # same Content-Security-Policy, so a policy violation in the viewer fails this smoke test.
+        html = (Path(self.directory) / "index.html").read_text(encoding="utf-8")
+        status = json.dumps(self.status_state).replace("<", "\\u003c")
+        pos = html.find("<script")
+        html = html[:pos] + f"<script>window.__trInitialStatus={status};</script>" + html[pos:]
+        nonce = secrets.token_hex(16)
+        html = html.replace("<script", f'<script nonce="{nonce}"')
+        body = html.encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Security-Policy", CSP_TEMPLATE.format(nonce=nonce))
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
     def do_GET(self) -> None:
         path = urllib.parse.urlsplit(self.path).path
+        if path in ("/", "/index.html") or path.startswith("/display/"):
+            self._send_index()
+            return
         if path == "/api/status":
             self._send_json(self.status_state)
             return
@@ -470,8 +506,6 @@ class SmokeHTTPHandler(http.server.SimpleHTTPRequestHandler):
             self.send_response(204)
             self.end_headers()
             return
-        if path.startswith("/display/"):
-            self.path = "/index.html"
         super().do_GET()
 
     def do_POST(self) -> None:
@@ -523,6 +557,7 @@ def main() -> int:
             cdp.call("Page.enable", session_id=session_id)
             cdp.call("Runtime.enable", session_id=session_id)
             cdp.call("Network.enable", session_id=session_id)
+            cdp.call("Log.enable", session_id=session_id)
 
             cdp.call("Page.navigate", {"url": f"http://127.0.0.1:{port}/"}, session_id=session_id)
 

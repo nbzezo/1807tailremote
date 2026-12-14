@@ -69,6 +69,33 @@ bool isDirectCookieValid(const Req& req, const std::string& token) {
 } // namespace host_detail
 using namespace host_detail;
 namespace {
+using AuthFailureMap = tv::FlatMap<std::string, std::vector<std::chrono::steady_clock::time_point>>;
+constexpr size_t kMaxTrackedAuthPeers = 256;
+constexpr auto kAuthFailureWindow = std::chrono::seconds(60);
+// Failure list for `peer`, pruned to the last minute. When a new address arrives and the table
+// is full, expired entries go first, then the address whose last failure is oldest, so a flood
+// of distinct source addresses cannot grow the table (or its linear lookups) without bound.
+std::vector<std::chrono::steady_clock::time_point>& authFailuresFor(AuthFailureMap& map, const std::string& peer,
+                                                                    std::chrono::steady_clock::time_point now) {
+    const auto expired = [&](const auto& t) { return now - t >= kAuthFailureWindow; };
+    if (!map.contains(peer) && map.size() >= kMaxTrackedAuthPeers) {
+        for (auto it = map.begin(); it != map.end();) {
+            std::erase_if(it->second, expired);
+            if (it->second.empty()) it = map.erase(it);
+            else ++it;
+        }
+        if (map.size() >= kMaxTrackedAuthPeers) {
+            auto oldest = map.begin();
+            for (auto it = map.begin(); it != map.end(); ++it) {
+                if (it->second.back() < oldest->second.back()) oldest = it;
+            }
+            map.erase(oldest);
+        }
+    }
+    auto& list = map[peer];
+    std::erase_if(list, expired);
+    return list;
+}
 void replyAuthError(Res& res, std::string_view msg, int status) {
     auto doc = MutJsonDoc::object();
     doc.root().set("error", msg).set("authRequired", true);
@@ -78,7 +105,7 @@ bool originMatches(const std::string& actual, const std::string& expected) {
     return !actual.empty() && toLowerCopy(actual) == toLowerCopy(expected);
 }
 std::string makeDirectCookie(const std::string& token, bool secure) {
-    std::string c = "tr_direct=" + token + "; HttpOnly; SameSite=Lax; Path=/";
+    std::string c = "tr_direct=" + token + "; HttpOnly; SameSite=Strict; Path=/";
     if (secure) c += "; Secure";
     return c;
 }
@@ -220,7 +247,7 @@ bool serve(bool test, std::atomic_bool& quitting, void* fixtureWindow, const cha
     std::atomic_bool directBindPending{false};
     std::unique_ptr<http::Server> directServer;
     std::thread directThread;
-    tv::FlatMap<std::string, std::vector<std::chrono::steady_clock::time_point>> authFailures;
+    AuthFailureMap authFailures;
     Rtc rtc;
     Transfer transfer(options ? options->transferDirectory : std::wstring{});
     SessionMap sessions;
@@ -406,8 +433,7 @@ bool serve(bool test, std::atomic_bool& quitting, void* fixtureWindow, const cha
                 std::string matchedToken;
                 {
                     std::lock_guard lock(mutex);
-                    auto& list = authFailures[peer];
-                    std::erase_if(list, [&](const auto& t) { return now - t >= std::chrono::seconds(60); });
+                    auto& list = authFailuresFor(authFailures, peer, now);
                     if (list.size() >= 5) {
                         authOutcome = 2;
                     } else if (constantTimeEqual(queryToken, directCfg.token)) {
@@ -490,8 +516,7 @@ bool serve(bool test, std::atomic_bool& quitting, void* fixtureWindow, const cha
             std::string matchedToken;
             {
                 std::lock_guard lock(mutex);
-                auto& list = authFailures[peer];
-                std::erase_if(list, [&](const auto& t) { return now - t >= std::chrono::seconds(60); });
+                auto& list = authFailuresFor(authFailures, peer, now);
                 if (list.size() >= 5) {
                     authOutcome = 2;
                 } else if (!validBody) {
