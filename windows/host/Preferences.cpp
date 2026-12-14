@@ -107,8 +107,21 @@ std::string deviceType() {
     }();
     return cached;
 }
+std::string languagePreference() {
+    auto doc = settings::read();
+    if (auto v = doc["language"]; v.isString())
+        return i18n::normalizePreference(v.str());
+    return "system";
+}
+bool setLanguagePreference(std::string_view pref, std::string* err) {
+    const std::string norm = i18n::normalizePreference(pref);
+    return settings::update([&](MutJsonVal root) {
+        if (norm == "system") root.erase("language");
+        else root.set("language", norm);
+    }, err);
+}
 std::string resolvedLanguage() {
-    return i18n::detectSystemLanguage();
+    return i18n::resolveLanguage(languagePreference());
 }
 std::string skippedUpdateVersion() {
     auto doc = settings::read();
@@ -130,6 +143,9 @@ bool saveSettings(JsonVal settings, std::string* err) {
             return false;
         }
         markLoginItemConfigured();
+    }
+    if (auto lang = settings["language"]; lang.isString()) {
+        if (!setLanguagePreference(lang.str(), err)) return false;
     }
     auto skippedVal = settings["skippedUpdateVersion"];
     if (skippedVal.isString()) {

@@ -6,7 +6,7 @@
 namespace tv::i18n {
 
 struct LanguageOption {
-    const char* code;       // "system", "en", "zh-Hans", "zh-Hant", "ja", "ko", "de", "fr", "es", "pt", "vi"
+    const char* code;       // "system", "en", "vi", "zh-Hans", "zh-Hant", "ja", "ko", "de", "fr", "es", "pt"
     const wchar_t* label;   // Native display name (for "system", use localized followSystem label)
 };
 
@@ -120,6 +120,7 @@ enum class Key {
     TimeMinAgoFmt,
     TimeHourAgoFmt,
     TimeDayAgoFmt,
+    TrayLanguage,       // tray submenu: "Language"
 
     // English-only technical errors (non-English tables omit these and fall back to kEn)
     DirectStatusNoInterface,
@@ -139,19 +140,19 @@ enum class Key {
     Count
 };
 
-// Returns every selector option: "system" followed by each supported language.
+// Returns all 11 selector options: "system" followed by the 10 supported languages.
 const std::vector<LanguageOption>& allOptions();
 
-// Returns true if code is one of the concrete language codes ("en", "zh-Hans", ...).
+// Returns true if code is one of the 10 concrete language codes ("en", "zh-Hans", ...).
 bool isSupportedLanguage(std::string_view code);
 
-// Normalizes a saved preference ("system" or a concrete code). Unknown values fall back to "system".
+// Normalizes a saved preference ("system" or one of the 10 codes). Unknown values fall back to "system".
 std::string normalizePreference(std::string_view pref);
 
-// Detects the Windows UI language and maps it to a concrete code (fallback "en").
+// Detects the Windows UI language and maps it to one of the 10 concrete codes (fallback "en").
 std::string detectSystemLanguage();
 
-// Resolves a preference ("system" or concrete code) into a concrete code. Never returns "system".
+// Resolves a preference ("system" or concrete code) into one of the 10 concrete codes. Never returns "system".
 std::string resolveLanguage(std::string_view pref);
 
 // Looks up a localized wide string for the given concrete (or preference) language code.

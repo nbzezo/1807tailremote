@@ -7,7 +7,7 @@ Each release section is the single source of truth for GitHub Release notes (ext
 
 ### Highlights
 - **Web viewer language picker & Vietnamese**: Choose the interface language under **Stream → Language** instead of always following the browser/system language; the choice is saved per browser and **System** restores automatic detection. Adds Vietnamese (Tiếng Việt) as the 10th web viewer locale.
-- **Windows host in Vietnamese**: The Windows hub, tray menu, and installer now include Vietnamese and pick it up from the Windows display language.
+- **Windows host language menu & Vietnamese**: Right-click the tray icon → **Language** to choose **Follow System** or a specific language for the tray menu and control panel; the choice is saved in `settings.json` and the open panel switches within a couple of seconds. The Windows host and installer now include Vietnamese.
 - **Auto-fit resolution (Windows)**: When a viewer opens, the Windows host's monitor switches to the listed resolution that best fills the viewer window (and again after the window is resized or rotated), so there are fewer black bars. Only modes the monitor already offers are used; the original resolution returns when the last viewer disconnects. Picking a resolution by hand pauses it, and **Display → Auto-fit resolution** turns it off.
 - **Fork-safe Windows updates**: The update manifest URL is now fixed at build time (`-DTAILREMOTE_UPDATE_MANIFEST_URL=…`, or the `TAILREMOTE_UPDATE_MANIFEST_URL` repository variable in the release workflow). Builds without one have update checks turned off, so a self-built copy is never replaced by another publisher's release.
 

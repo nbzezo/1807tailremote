@@ -4,6 +4,7 @@
 #include <functional>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 namespace tv {
 enum class TailnetErrKind { None, Transient, Fatal };
@@ -41,6 +42,10 @@ std::string deviceName();
 std::string deviceType();
 bool launchAtLogin();
 void ensureDefaultLaunchAtLogin();
+// UI language preference saved in settings.json: "system" or a concrete code ("en", "vi", ...).
+std::string languagePreference();
+bool setLanguagePreference(std::string_view pref, std::string* err = nullptr);
+// The preference resolved to a concrete language code (never "system").
 std::string resolvedLanguage();
 std::string skippedUpdateVersion();
 bool saveSettings(JsonVal, std::string* err = nullptr);

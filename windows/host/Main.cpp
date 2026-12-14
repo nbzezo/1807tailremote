@@ -112,19 +112,39 @@ LRESULT CALLBACK messages(HWND window, UINT msg, WPARAM w, LPARAM l) {
     }
     if (msg == tray && l == WM_LBUTTONUP) { panel(); return 0; }
     if (msg == tray && l == WM_RBUTTONUP) {
-        auto lang = tv::resolvedLanguage();
+        const std::string pref = tv::languagePreference();
+        const std::string lang = tv::i18n::resolveLanguage(pref);
         HMENU menu = CreatePopupMenu();
         AppendMenuW(menu, MF_STRING, 1, tv::i18n::tr(lang, tv::i18n::Key::TrayOpen).c_str());
         if (tv::updater::updatesEnabled())
             AppendMenuW(menu, MF_STRING, 3, tv::i18n::tr(lang, tv::i18n::Key::TrayCheckUpdates).c_str());
+        // Language submenu: "Follow System" plus every supported language (ids 100+index).
+        constexpr UINT kLanguageCmdBase = 100;
+        const auto& languages = tv::i18n::allOptions();
+        HMENU languageMenu = CreatePopupMenu();
+        for (size_t i = 0; i < languages.size(); ++i) {
+            const std::string_view code = languages[i].code;
+            const std::wstring label = code == "system"
+                ? tv::i18n::tr(lang, tv::i18n::Key::LanguageFollowSystem)
+                : std::wstring(languages[i].label);
+            AppendMenuW(languageMenu, MF_STRING | (code == pref ? MF_CHECKED : MF_UNCHECKED),
+                        kLanguageCmdBase + UINT(i), label.c_str());
+            if (code == "system") AppendMenuW(languageMenu, MF_SEPARATOR, 0, nullptr);
+        }
+        AppendMenuW(menu, MF_POPUP, reinterpret_cast<UINT_PTR>(languageMenu),
+                    tv::i18n::tr(lang, tv::i18n::Key::TrayLanguage).c_str());
         AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
         AppendMenuW(menu, MF_STRING, 2, tv::i18n::tr(lang, tv::i18n::Key::TrayQuit).c_str());
         POINT pt{}; GetCursorPos(&pt); SetForegroundWindow(window);
         auto choice = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_RIGHTBUTTON, pt.x, pt.y, 0, window, nullptr);
-        DestroyMenu(menu);
+        DestroyMenu(menu); // also destroys the attached language submenu
         if (choice == 1) panel();
         if (choice == 3) panel(L"--check-updates");
         if (choice == 2 && IsWindow(window)) DestroyWindow(window);
+        if (choice >= int(kLanguageCmdBase) && size_t(choice) - kLanguageCmdBase < languages.size()) {
+            // The open panel picks the new language up from /api/status on its next poll.
+            tv::setLanguagePreference(languages[size_t(choice) - kLanguageCmdBase].code);
+        }
         return 0;
     }
     if (msg == WM_DESTROY) { quitting = true; Shell_NotifyIconW(NIM_DELETE, &icon); PostQuitMessage(0); return 0; }
