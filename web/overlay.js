@@ -1,5 +1,5 @@
 import { api } from './api.js';
-import { getLanguage, t } from './i18n.js';
+import { getLanguage, onLanguageChange, retranslate, t } from './i18n.js';
 import { formatNetworkPath } from './panels.js';
 
 export const $ = (id) => document.getElementById(id);
@@ -330,13 +330,24 @@ export function initOverlay({
     return `Troubleshoot this issue using https://tailremote.com/SKILL.md:\nPlatform: ${platform}\nVersion: ${version}\nContext: ${ctx}\nError: ${err}\nStatus: ${status}`;
   }
 
+  onLanguageChange(() => {
+    for (const id of ['connectionTitle', 'connectionSub']) {
+      const node = $(id);
+      if (!node.dataset.i18n && node.textContent) node.textContent = retranslate(node.textContent);
+    }
+  });
+
   showConnection = (title, failed = false, aiDiag = null) => {
     if (hostUpdating) return;
     $('connectionSub').hidden = true;
     clearConnectOverlay();
     $('connection').hidden = false;
     $('connection').classList.toggle('failed', failed);
-    $('connectionTitle').textContent = title;
+    const titleEl = $('connectionTitle');
+    // The title is dynamic from now on: stop applyDomI18n resetting it to the static
+    // "Connecting…" placeholder; the language listener below re-translates it instead.
+    delete titleEl.dataset.i18n;
+    titleEl.textContent = title;
     $('authForm').hidden = true;
     $('authError').hidden = true;
     $('switchDirection').hidden = true;

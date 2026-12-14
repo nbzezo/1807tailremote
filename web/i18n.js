@@ -1203,6 +1203,142 @@ const DICT = {
     'transfer.folderProgress': '{name}/ ({done}/{total} arquivos)',
     'transfer.multiProgress': '{count} itens ({done}/{total} arquivos)',
   },
+  vi: {
+    'stage.aria': 'Màn hình từ xa',
+    'hud.connecting': 'Đang kết nối…',
+    'hud.waiting': 'Đang chờ…',
+    'hud.loss': 'Mất {pct}%',
+    'toast.dismiss': 'Đóng',
+    'drop.downloads.title': 'Tải về',
+    'drop.desktop.title': 'Màn hình nền',
+    'drop.clipboard.title': 'Bộ nhớ tạm',
+    'drop.default': 'Mặc định',
+    'drop.copyToDesktop': 'Sao chép vào Màn hình nền',
+    'drop.copyToFolder': 'Sao chép vào {name}',
+    'drop.copyToDownloads': 'Sao chép vào Tải về',
+    'drop.pasteInto': 'Thả để dán vào {name}',
+    'mouse.controls': 'Điều khiển chuột',
+    'mouse.left.aria': 'Nhấp chuột trái hoặc giữ để kéo',
+    'mouse.mid.aria': 'Nhấp chuột giữa hoặc giữ để kéo',
+    'mouse.right.aria': 'Nhấp chuột phải hoặc giữ để kéo',
+    'keys.special': 'Phím đặc biệt',
+    'keys.hide': 'Ẩn bàn phím',
+    'conn.connecting': 'Đang kết nối tới máy tính của bạn…',
+    'conn.connectingTo': 'Đang kết nối tới {name}…',
+    'conn.authPrompt': 'Nhập mã truy cập để kết nối',
+    'conn.authPlaceholder': 'Mã truy cập',
+    'conn.connect': 'Kết nối',
+    'conn.badToken': 'Mã truy cập không đúng.',
+    'conn.switchDirection': 'Ngắt kết nối và chuyển',
+    'conn.cancel': 'Hủy',
+    'conn.reconnect': 'Kết nối lại',
+    'conn.failed': 'Không thể kết nối tới máy tính từ xa.',
+    'ai.copy': 'Sao chép cho AI',
+    'ai.copied': 'Đã sao chép · Dán vào AI',
+    'conn.tryH264': 'Thử H.264 (bitrate thấp)',
+    'conn.addVirtual': 'Thêm màn hình ảo',
+    'conn.sameDevice': 'Đây là chính máy tính của bạn. Hãy chọn máy khác trong menu TailRemote.',
+    'conn.displayGone': 'Màn hình này không còn được kết nối.',
+    'conn.needScreenPerm': 'Hãy bật quyền Ghi màn hình (Screen Recording) trên máy chủ để xem màn hình.',
+    'conn.noDisplay': 'Thiết bị này không có màn hình nào được kết nối.',
+    'conn.activeOtherTab': 'Màn hình này đang được mở ở một tab khác.',
+    'conn.noWebRTC': 'Trình duyệt này không hỗ trợ WebRTC.',
+    'conn.directionSwitched': 'Quyền điều khiển đã chuyển sang máy tính kia.',
+    'conn.lost': 'Mất kết nối.',
+    'conn.reverseControl': '{name} đang điều khiển thiết bị này. Nếu chuyển, các phiên điều khiển từ xa của nó với thiết bị này sẽ bị ngắt.',
+    'conn.kept': 'Đã giữ kết nối hiện tại.',
+    'toolbar.aria': 'Điều khiển màn hình',
+    'toolbar.pin': 'Ghim thanh công cụ',
+    'toolbar.pinTitle': 'Ghim thanh công cụ (luôn hiển thị)',
+    'toolbar.unpinTitle': 'Bỏ ghim thanh công cụ (tự ẩn)',
+    'toolbar.display': 'Màn hình',
+    'toolbar.displayTitle': 'Màn hình và độ phân giải',
+    'toolbar.stream': 'Hình ảnh',
+    'toolbar.streamTitle': 'Bitrate, tốc độ khung hình và chẩn đoán',
+    'toolbar.sound': 'Âm thanh',
+    'toolbar.mute': 'Tắt âm thanh từ xa',
+    'toolbar.unmute': 'Bật âm thanh từ xa',
+    'toolbar.mouse': 'Chuột',
+    'toolbar.mouseAria': 'Bật/tắt nút chuột',
+    'toolbar.keys': 'Phím',
+    'toolbar.fullscreen': 'Toàn màn hình',
+    'toolbar.exitFullscreen': 'Thoát toàn màn hình',
+    'toolbar.fullscreenAria': 'Bật/tắt toàn màn hình',
+    'toolbar.showControls': 'Hiện thanh điều khiển',
+    'toolbar.remoteInput': 'Nhập văn bản từ xa',
+    'panel.displays': 'Màn hình',
+    'panel.scale': 'Tỉ lệ',
+    'panel.fit': 'Vừa khung',
+    'panel.actual': '1:1',
+    'panel.openNewTab': 'Mở trong tab mới',
+    'panel.openNamedNewTab': 'Mở {name} trong tab mới',
+    'panel.removeVirtual': 'Gỡ màn hình ảo',
+    'panel.addVirtualRow': '+ Thêm màn hình ảo',
+    'panel.addingVirtualDriver': 'Đang thiết lập màn hình ảo… hãy đồng ý nếu Windows hỏi cài driver',
+    'panel.addVirtualTitle': 'Tạo màn hình ảo khớp 1:1 với màn hình này',
+    'panel.streamMode': 'Chế độ',
+    'panel.auto': 'Tối đa',
+    'panel.dataSaver': 'Tiết kiệm dữ liệu',
+    'panel.streamModeDesc': 'Hình ảnh sắc nét và mượt nhất có thể. Tiết kiệm dữ liệu dùng ít băng thông hơn.',
+    'panel.statsHud': 'Thông số',
+    'panel.off': 'Tắt',
+    'panel.on': 'Bật',
+    'panel.advanced': 'Nâng cao và chẩn đoán',
+    'panel.codec': 'Codec',
+    'panel.automatic': 'Tự động',
+    'panel.automaticCodec': 'Tự động ({codec})',
+    'panel.relayFixAction': 'Sao chép prompt sửa lỗi cho AI',
+    'panel.relayFixCopied': 'Đã sao chép',
+    'wol.section': 'Thiết bị đang tắt trong mạng LAN này',
+    'wol.offline': 'Ngoại tuyến',
+    'wol.wake': 'Đánh thức',
+    'time.justNow': 'vừa xong',
+    'time.minAgo': '{n} phút trước',
+    'time.hourAgo': '{n} giờ trước',
+    'time.dayAgo': '{n} ngày trước',
+    'wol.sentVia': 'Đã gửi gói đánh thức qua {host}',
+    'wol.failed': 'Không thể đánh thức thiết bị',
+    'mode.retina': 'Retina',
+    'mode.retinaAria': 'Tỉ lệ Retina',
+    'mode.retinaNote': 'macOS dùng tỉ lệ 1× hoặc 2×.',
+    'mode.match': 'Khớp với màn hình của tôi',
+    'mode.matchSize': 'Khớp với màn hình của tôi ({size})',
+    'mode.matchedSize': 'Đã khớp ({size})',
+    'mode.matchVirtualTitle': 'Áp dụng độ phân giải này cho màn hình ảo',
+    'mode.matchPhysicalTitle': 'Đổi độ phân giải màn hình của máy Mac chủ',
+    'mode.restore': 'Khôi phục',
+    'mode.useVirtual': 'Dùng màn hình ảo',
+    'mode.hostResolution': 'Độ phân giải máy chủ',
+    'transfer.uploadFailed': 'Tải lên thất bại.',
+    'transfer.networkError': 'Lỗi mạng khi tải lên.',
+    'transfer.copiedOn': 'Đã sao chép trên {name}',
+    'transfer.copy': 'Sao chép',
+    'transfer.downloadLabel': 'Tải về "{name}" ({size})',
+    'transfer.download': 'Tải về',
+    'transfer.fileCount': '{count} tệp',
+    'transfer.queueAria': 'Truyền tệp',
+    'transfer.queueTitle': 'Truyền tệp ({active} đang chạy)',
+    'transfer.queueDone': 'Truyền tệp',
+    'transfer.collapse': 'Thu gọn',
+    'transfer.expand': 'Mở rộng',
+    'transfer.cancel': 'Hủy',
+    'transfer.cancelled': 'Đã hủy',
+    'transfer.emptyFolder': 'Không có tệp nào trong thư mục vừa thả.',
+    'transfer.savedToDownloads': 'Đã lưu vào Tải về',
+    'transfer.savedToDesktop': 'Đã lưu vào Màn hình nền',
+    'transfer.copiedToClipboard': 'Đã sao chép vào bộ nhớ tạm từ xa',
+    'transfer.toastSavedDownloads': 'Đã lưu vào Tải về · {summary}',
+    'transfer.toastSavedDesktop': 'Đã lưu vào Màn hình nền · {summary}',
+    'transfer.toastCopiedClipboard': 'Đã sao chép vào bộ nhớ tạm từ xa · {summary}',
+    'transfer.savedToFolder': 'Đã lưu vào {name}',
+    'transfer.toastSavedFolder': 'Đã lưu vào {name} · {summary}',
+    'transfer.toastPastedInto': 'Đã dán vào {name} · {summary}',
+    'transfer.toastPasteManual': 'Đã sao chép vào bộ nhớ tạm từ xa — nhấn {shortcut}',
+    'transfer.etaSeconds': 'còn {s} giây',
+    'transfer.etaMinutes': 'còn {m} phút {s} giây',
+    'transfer.folderProgress': '{name}/ ({done}/{total} tệp)',
+    'transfer.multiProgress': '{count} mục ({done}/{total} tệp)',
+  },
 };
 
 let currentLang = 'en';
@@ -1326,11 +1462,55 @@ const UPDATE_DICT = {
     'update.completedToast': 'Host atualizado para v{version}',
     'update.failed': 'Falha ao atualizar o host.',
   },
+  vi: {
+    'update.buttonAria': 'Cập nhật máy chủ',
+    'update.buttonTitle': 'Cập nhật máy chủ lên v{version}',
+    'update.panelTitle': 'Phiên bản mới',
+    'update.action': 'Cập nhật máy chủ',
+    'update.downloading': 'Đang tải v{version}… {pct}%',
+    'update.verifying': 'Đang xác minh bản cập nhật…',
+    'update.installing': 'Đang cài đặt và khởi động lại…',
+    'update.reconnectingTitle': 'Đang cập nhật máy chủ lên v{version}…',
+    'update.reconnectingSub': 'Sẽ tự kết nối lại khi máy chủ khởi động xong.',
+    'update.completedToast': 'Máy chủ đã được cập nhật lên v{version}',
+    'update.failed': 'Cập nhật máy chủ thất bại.',
+  },
 };
 
-for (const [lang, entries] of Object.entries(UPDATE_DICT)) {
-  if (DICT[lang]) Object.assign(DICT[lang], entries);
+const LANGUAGE_DICT = {
+  en: { 'panel.language': 'Language', 'panel.languageSystem': 'System ({lang})' },
+  'zh-Hans': { 'panel.language': '语言', 'panel.languageSystem': '跟随系统（{lang}）' },
+  'zh-Hant': { 'panel.language': '語言', 'panel.languageSystem': '跟隨系統（{lang}）' },
+  ja: { 'panel.language': '言語', 'panel.languageSystem': 'システム（{lang}）' },
+  ko: { 'panel.language': '언어', 'panel.languageSystem': '시스템 ({lang})' },
+  de: { 'panel.language': 'Sprache', 'panel.languageSystem': 'System ({lang})' },
+  fr: { 'panel.language': 'Langue', 'panel.languageSystem': 'Système ({lang})' },
+  es: { 'panel.language': 'Idioma', 'panel.languageSystem': 'Sistema ({lang})' },
+  pt: { 'panel.language': 'Idioma', 'panel.languageSystem': 'Sistema ({lang})' },
+  vi: { 'panel.language': 'Ngôn ngữ', 'panel.languageSystem': 'Theo hệ thống ({lang})' },
+};
+
+for (const table of [UPDATE_DICT, LANGUAGE_DICT]) {
+  for (const [lang, entries] of Object.entries(table)) {
+    if (DICT[lang]) Object.assign(DICT[lang], entries);
+  }
 }
+
+// Native names, in the order shown in the language picker.
+export const LANGUAGE_NAMES = {
+  en: 'English',
+  vi: 'Tiếng Việt',
+  'zh-Hans': '简体中文',
+  'zh-Hant': '繁體中文',
+  ja: '日本語',
+  ko: '한국어',
+  de: 'Deutsch',
+  fr: 'Français',
+  es: 'Español',
+  pt: 'Português',
+};
+
+const LANGUAGE_PREF_KEY = 'tailremote.language';
 
 export function normalizeLanguage(raw) {
   if (!raw || typeof raw !== 'string') return 'en';
@@ -1376,7 +1556,27 @@ export function detectBrowserLanguage() {
   return 'en';
 }
 
-currentLang = detectBrowserLanguage();
+function readLanguagePreference() {
+  try {
+    const saved = localStorage.getItem(LANGUAGE_PREF_KEY);
+    return saved && DICT[saved] ? saved : 'system';
+  } catch {
+    return 'system';
+  }
+}
+
+let languagePref = readLanguagePreference();
+
+function resolveLanguage() {
+  return languagePref === 'system' ? detectBrowserLanguage() : languagePref;
+}
+
+currentLang = resolveLanguage();
+
+// Recently produced strings -> [key, vars], so text already placed in the DOM can be
+// re-translated after a language switch (see retranslate).
+const recentTranslations = new Map();
+const RECENT_TRANSLATIONS_MAX = 200;
 
 export function t(key, vars) {
   const table = DICT[currentLang] || DICT.en;
@@ -1386,7 +1586,19 @@ export function t(key, vars) {
       text = text.replaceAll('{' + k + '}', String(v));
     }
   }
+  recentTranslations.delete(text);
+  recentTranslations.set(text, [key, vars]);
+  if (recentTranslations.size > RECENT_TRANSLATIONS_MAX) {
+    recentTranslations.delete(recentTranslations.keys().next().value);
+  }
   return text;
+}
+
+// Returns text produced by an earlier t() call in the current language; other text
+// (host error messages, names) is returned unchanged.
+export function retranslate(text) {
+  const source = recentTranslations.get(text);
+  return source ? t(source[0], source[1]) : text;
 }
 
 export function applyDomI18n(root = document) {
@@ -1413,27 +1625,49 @@ export function onLanguageChange(fn) {
   return () => listeners.delete(fn);
 }
 
+// 'system' follows the browser/OS language; any DICT code pins the UI to that language.
+export function getLanguagePreference() {
+  return languagePref;
+}
+
+export function setLanguagePreference(pref) {
+  const next = pref && pref !== 'system' && DICT[pref] ? pref : 'system';
+  try {
+    if (next === 'system') localStorage.removeItem(LANGUAGE_PREF_KEY);
+    else localStorage.setItem(LANGUAGE_PREF_KEY, next);
+  } catch {}
+  languagePref = next;
+  applyLanguage();
+}
+
+function applyLanguage() {
+  const next = resolveLanguage();
+  const changed = next !== currentLang;
+  currentLang = next;
+  if (typeof document !== 'undefined') {
+    document.documentElement.lang = next;
+    applyDomI18n(document);
+  }
+  if (changed) {
+    for (const fn of listeners) {
+      try { fn(next); } catch {}
+    }
+  }
+}
+
 let languageListenerBound = false;
 
 export function initLanguage() {
-  const apply = () => {
-    const next = detectBrowserLanguage();
-    const changed = next !== currentLang;
-    currentLang = next;
-    if (typeof document !== 'undefined') {
-      document.documentElement.lang = next;
-      applyDomI18n(document);
-    }
-    if (changed) {
-      for (const fn of listeners) {
-        try { fn(next); } catch {}
-      }
-    }
-  };
-  apply();
+  applyLanguage();
   if (!languageListenerBound && typeof window !== 'undefined') {
     languageListenerBound = true;
-    window.addEventListener('languagechange', apply);
+    window.addEventListener('languagechange', applyLanguage);
+    // Keep other open viewer tabs in step when the picker changes in one of them.
+    window.addEventListener('storage', (event) => {
+      if (event.key !== LANGUAGE_PREF_KEY && event.key !== null) return;
+      languagePref = readLanguagePreference();
+      applyLanguage();
+    });
   }
 }
 
