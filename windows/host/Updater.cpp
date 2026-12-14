@@ -156,6 +156,10 @@ CheckResult checkForUpdates(const std::string& resolvedLang, bool manual,
 
     std::string body, err;
     const std::wstring url = manifestUrlOverride.empty() ? std::wstring(kManifestUrl) : manifestUrlOverride;
+    if (url.empty()) {
+        res.error = "Automatic updates are disabled in this build.";
+        return res;
+    }
     if (!httpGetToString(url, body, err)) {
         res.error = err;
         return res;

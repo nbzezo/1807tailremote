@@ -7,7 +7,14 @@
 
 namespace tv::updater {
 
-inline constexpr const wchar_t* kManifestUrl = L"https://updates.tailremote.com/latest.json";
+// Update manifest this build trusts, fixed at configure time with
+// -DTAILREMOTE_UPDATE_MANIFEST_URL=https://.../latest.json. Empty (the default) turns update checks
+// off, so a fork's own build is never replaced by another publisher's release.
+#ifndef TAILREMOTE_UPDATE_MANIFEST_URL
+#define TAILREMOTE_UPDATE_MANIFEST_URL ""
+#endif
+inline constexpr const wchar_t* kManifestUrl = L"" TAILREMOTE_UPDATE_MANIFEST_URL;
+inline bool updatesEnabled() { return kManifestUrl[0] != L'\0'; }
 
 struct UpdateInfo {
     std::string version;
@@ -102,7 +109,7 @@ std::string computeFileSha256(const std::wstring& filePath);
 // Checks whether a PE file has a valid Authenticode signature via WinVerifyTrust.
 bool isAuthenticodeSigned(const std::wstring& filePath);
 
-// Checks https://updates.tailremote.com/latest.json for an update.
+// Checks kManifestUrl (or the override) for an update; fails fast when updates are disabled.
 CheckResult checkForUpdates(const std::string& resolvedLang, bool manual,
                             const std::string& skippedVersion,
                             const std::wstring& manifestUrlOverride = L"");

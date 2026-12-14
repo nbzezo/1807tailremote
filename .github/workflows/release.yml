@@ -221,6 +221,9 @@ jobs:
 
       - name: Build and package Windows x64
         shell: pwsh
+        env:
+          # Repository variable; leave unset to ship builds with update checks turned off.
+          TAILREMOTE_UPDATE_MANIFEST_URL: ${{ vars.TAILREMOTE_UPDATE_MANIFEST_URL }}
         run: |
           ./windows/release.ps1 -Architecture x64 -Version "${{ needs.meta.outputs.version }}"
 

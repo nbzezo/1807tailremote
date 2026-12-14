@@ -18,6 +18,7 @@ import json
 import os
 import platform
 import queue
+import secrets
 import shutil
 import socket
 import struct
@@ -416,6 +417,13 @@ class Diagnostics:
             msg = " ".join(parts) or "console.error"
             with self.lock:
                 self.console_errors.append(msg.splitlines()[0][:240])
+        elif method == "Log.entryAdded":
+            # Browser-generated messages, e.g. Content-Security-Policy violations.
+            entry = params.get("entry") or {}
+            if entry.get("level") != "error" or _is_extension_url(entry.get("url")):
+                return
+            with self.lock:
+                self.console_errors.append(f"[{entry.get('source')}] {str(entry.get('text'))[:240]}")
         elif method == "Network.responseReceived":
             resp = params.get("response") or {}
             url = str(resp.get("url") or "")
@@ -431,6 +439,34 @@ class Diagnostics:
 # Mock HTTP server for minified web/ assets
 # ---------------------------------------------------------------------------
 
+WIN_DISPLAY = {
+    "id": "win-1",
+    "name": "Dell U2720Q",
+    "width": 1920,
+    "height": 1080,
+    "pixelWidth": 1920,
+    "pixelHeight": 1080,
+    "refreshRate": 60,
+    "primary": True,
+    "isVirtual": False,
+    "canRestore": False,
+}
+WIN_MODES = [
+    {"width": 2560, "height": 1440},
+    {"width": 1920, "height": 1200},
+    {"width": 1920, "height": 1080},
+    {"width": 1680, "height": 1050},
+    {"width": 1600, "height": 1200},
+    {"width": 1280, "height": 720},
+]
+
+CSP_TEMPLATE = (
+    "default-src 'self'; script-src 'self' 'nonce-{nonce}'; style-src 'self'; img-src 'self' data: blob:; "
+    "media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; "
+    "frame-ancestors 'none'"
+)
+
+
 class SmokeHTTPHandler(http.server.SimpleHTTPRequestHandler):
     extensions_map = {
         **http.server.SimpleHTTPRequestHandler.extensions_map,
@@ -445,6 +481,8 @@ class SmokeHTTPHandler(http.server.SimpleHTTPRequestHandler):
     }
 
     status_state: dict[str, Any] = MOCK_STATUS
+    post_log: list[str] = []
+    post_bodies: list[dict[str, Any]] = []
 
     def log_message(self, format: str, *args: Any) -> None:
         pass
@@ -458,27 +496,56 @@ class SmokeHTTPHandler(http.server.SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _send_index(self) -> None:
+        # Mirrors windows/host/HostRoutes.cpp: inline initial status, a fresh script nonce and the
+        # same Content-Security-Policy, so a policy violation in the viewer fails this smoke test.
+        html = (Path(self.directory) / "index.html").read_text(encoding="utf-8")
+        status = json.dumps(self.status_state).replace("<", "\\u003c")
+        pos = html.find("<script")
+        html = html[:pos] + f"<script>window.__trInitialStatus={status};</script>" + html[pos:]
+        nonce = secrets.token_hex(16)
+        html = html.replace("<script", f'<script nonce="{nonce}"')
+        body = html.encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Security-Policy", CSP_TEMPLATE.format(nonce=nonce))
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
     def do_GET(self) -> None:
         path = urllib.parse.urlsplit(self.path).path
+        if path in ("/", "/index.html") or path.startswith("/display/"):
+            self._send_index()
+            return
         if path == "/api/status":
             self._send_json(self.status_state)
             return
         if path == "/api/config":
             self._send_json({})
             return
+        if path == "/api/displays/win-1/modes":
+            self._send_json(WIN_MODES)
+            return
         if path == "/favicon.ico":
             self.send_response(204)
             self.end_headers()
             return
-        if path.startswith("/display/"):
-            self.path = "/index.html"
         super().do_GET()
 
     def do_POST(self) -> None:
         length = int(self.headers.get("Content-Length") or 0)
-        if length > 0:
-            self.rfile.read(length)
+        self.last_body = self.rfile.read(length) if length > 0 else b""
         path = urllib.parse.urlsplit(self.path).path
+        self.post_log.append(path)
+        if path == "/api/displays/win-1/mode":
+            body = json.loads(self.last_body or b"{}")
+            self.post_bodies.append(body)
+            updated = dict(WIN_DISPLAY, pixelWidth=body["width"], pixelHeight=body["height"],
+                           width=body["width"], height=body["height"], canRestore=True)
+            self._send_json(updated)
+            return
         if path == "/api/offer":
             self._send_json({"sessionID": "smoke-1", "sdp": ""})
             return
@@ -502,7 +569,13 @@ def main() -> int:
         subprocess.run([sys.executable, str(MINIFY_SCRIPT), str(web_dir)], check=True)
 
         status_state = dict(MOCK_STATUS)
-        handler_cls = type("BoundSmokeHTTPHandler", (SmokeHTTPHandler,), {"status_state": status_state})
+        post_log: list[str] = []
+        post_bodies: list[dict[str, Any]] = []
+        handler_cls = type(
+            "BoundSmokeHTTPHandler",
+            (SmokeHTTPHandler,),
+            {"status_state": status_state, "post_log": post_log, "post_bodies": post_bodies},
+        )
         handler = functools.partial(handler_cls, directory=str(web_dir))
         server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
         port = server.server_address[1]
@@ -523,6 +596,7 @@ def main() -> int:
             cdp.call("Page.enable", session_id=session_id)
             cdp.call("Runtime.enable", session_id=session_id)
             cdp.call("Network.enable", session_id=session_id)
+            cdp.call("Log.enable", session_id=session_id)
 
             cdp.call("Page.navigate", {"url": f"http://127.0.0.1:{port}/"}, session_id=session_id)
 
@@ -657,6 +731,28 @@ def main() -> int:
             )
             if not stale_ok or not all(stale_ok.values()):
                 raise RuntimeError(f"Stale display/update regression check failed: {stale_ok!r}")
+
+            # Windows host, physical 16:9 monitor, 5:4 window: the viewer must switch the monitor
+            # to a listed mode that fills the window better, before it sends the WebRTC offer.
+            status_state.clear()
+            status_state.update(MOCK_STATUS, platform="windows", displays=[dict(WIN_DISPLAY)], codecs=["H264"])
+            post_log.clear()
+            cdp.call(
+                "Emulation.setDeviceMetricsOverride",
+                {"width": 1200, "height": 960, "deviceScaleFactor": 1, "mobile": False},
+                session_id=session_id,
+            )
+            cdp.call("Page.navigate", {"url": f"http://127.0.0.1:{port}/display/win-1"}, session_id=session_id)
+            deadline = time.monotonic() + 8.0
+            while time.monotonic() < deadline and "/api/offer" not in post_log:
+                time.sleep(0.05)
+            mode_posts = [i for i, p in enumerate(post_log) if p == "/api/displays/win-1/mode"]
+            if not mode_posts or "/api/offer" not in post_log or mode_posts[0] > post_log.index("/api/offer"):
+                raise RuntimeError(f"Auto-fit did not switch the Windows monitor before connecting: {post_log!r}")
+            fitted = post_bodies[0]
+            listed = {(m["width"], m["height"]) for m in WIN_MODES}
+            if (fitted.get("width"), fitted.get("height")) != (1600, 1200) or not listed:
+                raise RuntimeError(f"Auto-fit picked an unexpected mode: {fitted!r}")
 
             time.sleep(0.15)
 

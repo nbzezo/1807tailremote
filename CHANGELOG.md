@@ -8,6 +8,19 @@ Each release section is the single source of truth for GitHub Release notes (ext
 ### Highlights
 - **Web viewer language picker & Vietnamese**: Choose the interface language under **Stream → Language** instead of always following the browser/system language; the choice is saved per browser and **System** restores automatic detection. Adds Vietnamese (Tiếng Việt) as the 10th web viewer locale.
 - **Windows host language menu & Vietnamese**: Right-click the tray icon → **Language** to choose **Follow System** or a specific language for the tray menu and control panel; the choice is saved in `settings.json` and the open panel switches within a couple of seconds. The Windows host and installer now include Vietnamese.
+- **Auto-fit resolution (Windows)**: When a viewer opens, the Windows host's monitor switches to the listed resolution that best fills the viewer window (and again after the window is resized or rotated), so there are fewer black bars. Only modes the monitor already offers are used; the original resolution returns when the last viewer disconnects. Picking a resolution by hand pauses it, and **Display → Auto-fit resolution** turns it off.
+- **Fork-safe Windows updates**: The update manifest URL is now fixed at build time (`-DTAILREMOTE_UPDATE_MANIFEST_URL=…`, or the `TAILREMOTE_UPDATE_MANIFEST_URL` repository variable in the release workflow). Builds without one have update checks turned off, so a self-built copy is never replaced by another publisher's release.
+
+### Security
+- **Windows: Content-Security-Policy on the viewer page**: Every `index.html` response carries a strict CSP with a fresh per-response script nonce (`script-src 'self' 'nonce-…'`, `object-src 'none'`, `frame-ancestors 'none'`).
+- **Windows: Direct Network cookie is `SameSite=Strict`**, matching the Linux host.
+- **Windows: bounded passcode-failure tracking**: At most 256 source addresses are tracked; expired and then least-recent entries are evicted, so an address flood cannot grow the table.
+- **Windows: constant-time download-token comparison.**
+- **TailRTC fuzzing**: libFuzzer targets for SDP, STUN, RTCP/TWCC, and SCTP run in CI on every change.
+
+### Fixes
+- **Web viewer**: Seven connection, Wake-on-LAN, relay, and upload messages no longer fall back to English in non-English locales; the on-screen keyboard button now has a real accessible label instead of the raw `toolbar.keyboard` key. A new test keeps every locale in step with English.
+- **Web viewer**: Phones and tablets keep the screen awake while the stream plays; full screen now locks all keys so browser shortcuts such as Ctrl+W reach the remote desktop.
 
 ## v2.0.0 (2026-12-12)
 

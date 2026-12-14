@@ -1,5 +1,6 @@
 import { api } from './api.js';
 import { displayModeControls, windowsDisplayModes } from './display-mode.js';
+import { autoFitEnabled, setAutoFitEnabled } from './auto-fit.js';
 import {
   LANGUAGE_NAMES,
   detectBrowserLanguage,
@@ -89,6 +90,7 @@ export function installPanels({
   clearHideTimer,
   onHostUpdate,
   showToast,
+  refitDisplay,
 }) {
   const content = $('panelContent');
   let activeTrigger = null;
@@ -376,6 +378,22 @@ export function installPanels({
             zoom.setViewMode(mode);
           },
         );
+      }
+      if (getHost()?.platform === 'windows' && !getDisplay()?.isVirtual) {
+        const autoFitRow = segmentedField(
+          controlsBox,
+          t('panel.autoFit'),
+          [
+            ['on', t('panel.on')],
+            ['off', t('panel.off')],
+          ],
+          autoFitEnabled() ? 'on' : 'off',
+          (value) => {
+            setAutoFitEnabled(value === 'on');
+            if (value === 'on') refitDisplay?.();
+          },
+        );
+        autoFitRow.title = t('panel.autoFitTitle');
       }
       if (showModes) {
         modeHost = el('div', null, 'modeHost');

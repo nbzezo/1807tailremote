@@ -5,7 +5,9 @@ param(
     [string]$Cache=(Join-Path $env:LOCALAPPDATA 'TailRemoteBuild'),
     [switch]$Tests,
     [switch]$UnitTests,
-    [switch]$HttpTests
+    [switch]$HttpTests,
+    # HTTPS latest.json this build may update from; empty (default) disables update checks.
+    [string]$UpdateManifestUrl=$env:TAILREMOTE_UPDATE_MANIFEST_URL
 )
 $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot -Parent
@@ -21,7 +23,8 @@ $buildHttpTests=if($HttpTests){'ON'}else{'OFF'}
 & cmake -S "$root/windows" -B $build -A $platform `
     "-DTAILREMOTE_BUILD_TESTS=$buildUnitTests" `
     "-DTAILREMOTE_HTTP_TESTS=$buildHttpTests" `
-    "-DTAILREMOTE_VERSION=$Version" | Out-Host
+    "-DTAILREMOTE_VERSION=$Version" `
+    "-DTAILREMOTE_UPDATE_MANIFEST_URL=$UpdateManifestUrl" | Out-Host
 if($LASTEXITCODE -ne 0){throw 'CMake configure failed'}
 & cmake --build $build --config Release --parallel | Out-Host
 if($LASTEXITCODE -ne 0){throw 'Windows build failed'}

@@ -116,7 +116,8 @@ LRESULT CALLBACK messages(HWND window, UINT msg, WPARAM w, LPARAM l) {
         const std::string lang = tv::i18n::resolveLanguage(pref);
         HMENU menu = CreatePopupMenu();
         AppendMenuW(menu, MF_STRING, 1, tv::i18n::tr(lang, tv::i18n::Key::TrayOpen).c_str());
-        AppendMenuW(menu, MF_STRING, 3, tv::i18n::tr(lang, tv::i18n::Key::TrayCheckUpdates).c_str());
+        if (tv::updater::updatesEnabled())
+            AppendMenuW(menu, MF_STRING, 3, tv::i18n::tr(lang, tv::i18n::Key::TrayCheckUpdates).c_str());
         // Language submenu: "Follow System" plus every supported language (ids 100+index).
         constexpr UINT kLanguageCmdBase = 100;
         const auto& languages = tv::i18n::allOptions();

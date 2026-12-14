@@ -115,6 +115,24 @@ std::string readSmallFile(const std::wstring& path, size_t maxBytes = 512 * 1024
     CloseHandle(f);
     return out;
 }
+// Tags every <script> with the per-response nonce so the page's own inline scripts pass the
+// Content-Security-Policy sent with it; anything injected later without the nonce is refused.
+std::string addScriptNonce(std::string html, std::string_view nonce) {
+    const std::string attr = " nonce=\"" + std::string(nonce) + "\"";
+    for (size_t pos = html.find("<script"); pos != std::string::npos; pos = html.find("<script", pos)) {
+        pos += 7;
+        html.insert(pos, attr);
+        pos += attr.size();
+    }
+    return html;
+}
+std::string indexContentSecurityPolicy(std::string_view nonce) {
+    std::string csp = "default-src 'self'; script-src 'self' 'nonce-";
+    csp.append(nonce);
+    csp.append("'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; "
+               "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
+    return csp;
+}
 std::string escapeInlineJson(std::string_view json) {
     std::string out;
     out.reserve(json.size() + 16);
@@ -618,19 +636,26 @@ void registerCommonRoutes(http::Server& srv, bool isDirect, const bool& test,
             { std::lock_guard lock(mutex); tok = directCfg.token; }
             allowInline = res.headers.contains("Set-Cookie") || isDirectCookieValid(r, tok);
         }
-        if (allowInline && r.method == "GET") {
-            std::string html = readSmallFile(fs::join(web, L"index.html"));
+        std::string html = r.method == "GET" ? readSmallFile(fs::join(web, L"index.html")) : std::string{};
+        if (html.empty()) {
+            if (!res.file(fs::join(web, L"index.html"), "text/html; charset=utf-8")) res.status = 404;
+            return;
+        }
+        if (allowInline) {
             auto pos = html.find("<script");
-            if (!html.empty() && pos != std::string::npos) {
+            if (pos != std::string::npos) {
                 auto statusDoc = buildStatusDoc(r);
                 std::string safeJson = escapeInlineJson(statusDoc.dump());
                 html.insert(pos, "<script>window.__trInitialStatus=" + safeJson + ";</script>");
-                res.set_header("Cache-Control", "no-store");
-                res.set_content(std::move(html), "text/html; charset=utf-8");
-                return;
             }
         }
-        if (!res.file(fs::join(web, L"index.html"), "text/html; charset=utf-8")) res.status = 404;
+        const std::string nonce = generateDirectToken();
+        if (!nonce.empty()) {
+            html = addScriptNonce(std::move(html), nonce);
+            res.set_header("Content-Security-Policy", indexContentSecurityPolicy(nonce));
+        }
+        res.set_header("Cache-Control", "no-store");
+        res.set_content(std::move(html), "text/html; charset=utf-8");
     };
     srv.Get("/", serveIndexHtml);
     srv.Get("/index.html", serveIndexHtml);

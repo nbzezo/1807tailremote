@@ -99,7 +99,10 @@ async function collectDroppedItems(entries, fallbackFiles) {
       topLevelNames.push({ name, isDir });
       try {
         await walkEntry(entry, '', name, isDir, items);
-      } catch {}
+      } catch (error) {
+        // An unreadable entry is skipped so the rest of the drop still uploads; leave a trace.
+        console.warn('TailRemote: skipped unreadable dropped item', name, error);
+      }
     }
     return { items, topLevelNames };
   }

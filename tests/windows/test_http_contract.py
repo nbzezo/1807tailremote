@@ -2,7 +2,7 @@
 """
 import concurrent.futures
 import hashlib
-import json
+import json, re
 import os
 import queue
 from pathlib import Path
@@ -242,12 +242,30 @@ class HTTPContract(unittest.TestCase):
             r = self.request(path); self.assertEqual(r[0], 200); self.assertEqual(r[2], self.index)
             self.assertEqual(r[1]['content-type'], 'text/html; charset=utf-8')
             self.assertEqual(r[1]['x-frame-options'], 'DENY'); self.assertEqual(r[1]['x-content-type-options'], 'nosniff')
+            csp = r[1]['content-security-policy']
+            for part in ["default-src 'self'", "script-src 'self' 'nonce-", "object-src 'none'", "frame-ancestors 'none'"]:
+                self.assertIn(part, csp)
         for file, mime in [('app.js', 'text/javascript'), ('style.css','text/css'), ('image.webp','image/webp'), ('icon.png','image/png'), ('icon.svg','image/svg+xml'), ('app.webmanifest','application/octet-stream')]:
             with self.subTest(file=file):
                 r = self.request('/'+file); self.assertEqual(r[0], 200); self.assertEqual(r[1]['content-type'], mime)
                 self.assertEqual(r[2], ('fixture:'+file).encode()); head=self.request('/'+file, 'HEAD'); self.assertEqual(head[0],200); self.assertEqual(head[2], b''); self.assertEqual(int(head[1]['content-length']),len(r[2]))
         for p in ['/../private.txt', '/%2e%2e/private.txt', '/sub/file.js', '/missing.js']:
             self.assertEqual(self.request(p)[0], 404)
+    def test_index_script_nonce_matches_csp(self):
+        index = self.web / 'index.html'
+        index.write_bytes(b'<!doctype html><script>boot()</script><script type="module" src="/app.js"></script>')
+        try:
+            seen = set()
+            for _ in range(2):
+                r = self.request('/'); self.assertEqual(r[0], 200)
+                nonce = re.search(r"'nonce-([0-9a-f]{32})'", r[1]['content-security-policy']).group(1)
+                body = r[2].decode()
+                self.assertEqual(body.count('<script'), body.count(f'<script nonce="{nonce}"'))
+                self.assertIn('window.__trInitialStatus=', body)
+                seen.add(nonce)
+            self.assertEqual(len(seen), 2)
+        finally:
+            index.write_bytes(self.index)
     def test_loopback_security(self):
         for h in [{'Tailscale-Funnel-Request':'true'}, {'Host':'unknown.test'}, {'X-Forwarded-For':'100.64.0.9'}, {'Host':'unknown.test','X-Forwarded-For':'100.64.0.9'}]:
             self.assertEqual(self.request(headers=h)[0], 403)
@@ -260,7 +278,7 @@ class HTTPContract(unittest.TestCase):
         p, token = self.enable(); origin = f'http://127.0.0.1:{p}'
         r = self.request('/?token='+token+'&other=value', port=p)
         self.assertEqual(r[0], 200); self.assertIn('text/html', r[1]['content-type'])
-        for text in ['tr_direct='+token, 'HttpOnly', 'SameSite=Lax', 'Path=/']: self.assertIn(text,r[1]['set-cookie'])
+        for text in ['tr_direct='+token, 'HttpOnly', 'SameSite=Strict', 'Path=/']: self.assertIn(text,r[1]['set-cookie'])
         self.assertEqual(self.request('/api/status', port=p)[0],401)
         r = self.request('/api/status', headers={'Cookie':'other=a; tr_direct='+token,'X-Forwarded-For':'203.0.113.5'},port=p)
         self.assertEqual(r[0],200); self.assertFalse(json.loads(r[2])['localSettings'])
