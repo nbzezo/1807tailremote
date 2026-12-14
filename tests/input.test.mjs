@@ -119,6 +119,47 @@ test('hardwareKey drops CJK IME Process/isComposing keydowns but never drops hel
   ]);
 });
 
+test('hardwareKey forwards keystrokes injected by a local Vietnamese IME as text', async () => {
+  const { sent, dispatchKey } = createStageHarness();
+
+  // UniKey Telex "aa" -> "â": the first key is physical, then Backspace + VK_PACKET "â" are injected.
+  dispatchKey('keydown', { code: 'KeyA', key: 'a', keyCode: 65 });
+  dispatchKey('keyup', { code: 'KeyA', key: 'a', keyCode: 65 });
+  const bs = dispatchKey('keydown', { code: '', key: 'Backspace', keyCode: 8 });
+  dispatchKey('keyup', { code: '', key: 'Backspace', keyCode: 8 });
+  const ch = dispatchKey('keydown', { code: '', key: 'â', keyCode: 231 });
+  const chUp = dispatchKey('keyup', { code: '', key: 'â', keyCode: 231 });
+  // Capital letters from Shift + IME and astral characters stay a single text event.
+  dispatchKey('keydown', { code: '', key: 'Ấ', keyCode: 231, shiftKey: true });
+  dispatchKey('keydown', { code: 'Unidentified', key: '😀', keyCode: 231 });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+
+  assert.equal(bs.prevented, true);
+  assert.equal(ch.prevented, true);
+  assert.equal(chUp.prevented, true);
+  assert.deepEqual(sent.map((e) => (e.type === 'text' ? ['text', e.text] : [e.type, e.action, e.code])), [
+    ['key', 'down', 'KeyA'],
+    ['key', 'up', 'KeyA'],
+    ['key', 'down', 'Backspace'],
+    ['key', 'up', 'Backspace'],
+    ['text', 'â'],
+    ['text', 'Ấ'],
+    ['text', '😀'],
+  ]);
+});
+
+test('hardwareKey ignores codeless keys that are shortcuts, control characters, or composing', async () => {
+  const { sent, dispatchKey } = createStageHarness();
+
+  dispatchKey('keydown', { code: '', key: 'c', keyCode: 231, ctrlKey: true });
+  dispatchKey('keydown', { code: '', key: '\t', keyCode: 231 });
+  dispatchKey('keydown', { code: '', key: 'Enter', keyCode: 13 });
+  dispatchKey('keydown', { code: '', key: 'ư', keyCode: 229, isComposing: true });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+
+  assert.equal(sent.length, 0);
+});
+
 test('inputSender encodes IntlBackslash, IntlRo, and IntlYen into binary key frames', () => {
   const frames = [];
   const channel = {

@@ -808,8 +808,32 @@ export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboa
     { passive: false },
   );
 
+  // A system-wide Vietnamese input method on the viewer (UniKey, EVKey, OpenKey) replaces
+  // what was typed by injecting a Backspace and the composed character (VK_PACKET), and those
+  // keystrokes carry no physical code. Forward their result so typing works with the local
+  // input method alone (the host's own input method must then be off).
+  function injectedKey(event) {
+    event.preventDefault();
+    if (event.type !== 'keydown' || event.isComposing) return;
+    if (event.ctrlKey || event.altKey || event.metaKey) return;
+    if (event.key === 'Backspace') {
+      const flags = eventModifiers(event);
+      key('down', 'Backspace', flags, false);
+      key('up', 'Backspace', flags, false);
+      return;
+    }
+    if (typeof event.key !== 'string' || [...event.key].length !== 1) return;
+    if (event.key < ' ' || event.key === '\x7f') return;
+    const text = event.key;
+    queuedMove = null;
+    enqueue(() => transmit({ type: 'text', text }));
+  }
+
   function hardwareKey(event) {
-    if (!event.code || event.code === 'Unidentified') return;
+    if (!event.code || event.code === 'Unidentified') {
+      injectedKey(event);
+      return;
+    }
     const down = event.type === 'keydown';
     const imeBlocked = event.isComposing || (event.keyCode === 229 && event.key !== 'Dead');
     if (imeBlocked && (down || (!held.has(event.code) && !wireHeld.has(event.code)))) return;
