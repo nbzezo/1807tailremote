@@ -45,8 +45,8 @@ static void resolve_default_web_dir(char *out, size_t cap) {
     const char *candidates[] = {
         "web",
         "../web",
-        "/usr/share/1807tailremote/web",
-        "/usr/local/share/1807tailremote/web",
+        "/usr/share/tailremote/web",
+        "/usr/local/share/tailremote/web",
     };
     for (size_t i = 0; i < sizeof(candidates) / sizeof(candidates[0]); ++i) {
         if (dir_has_index(candidates[i])) {
@@ -59,22 +59,22 @@ static void resolve_default_web_dir(char *out, size_t cap) {
 
 static void print_help(void) {
     printf(
-        "1807TailRemote %s (Linux / Omarchy native host)\n\n"
+        "TailRemote %s (Linux / Omarchy native host)\n\n"
         "Usage:\n"
-        "  1807tailremote                  Open the native Wayland Hub UI (or 'up' when headless)\n"
-        "  1807tailremote panel [options]  Open the native Wayland / Omarchy Hub UI\n"
-        "  1807tailremote up [options]     Start the 1807TailRemote host server\n"
-        "  1807tailremote status           Show Tailscale, display, encoder, and Omarchy status\n"
-        "  1807tailremote --version, -v    Print version\n"
-        "  1807tailremote --help, -h       Show this help\n\n"
+        "  tailremote                  Open the native Wayland Hub UI (or 'up' when headless)\n"
+        "  tailremote panel [options]  Open the native Wayland / Omarchy Hub UI\n"
+        "  tailremote up [options]     Start the TailRemote host server\n"
+        "  tailremote status           Show Tailscale, display, encoder, and Omarchy status\n"
+        "  tailremote --version, -v    Print version\n"
+        "  tailremote --help, -h       Show this help\n\n"
         "Options for 'panel':\n"
-        "  --port <N>                  Local host HTTP port to query (default: 7542)\n"
+        "  --port <N>                  Local host HTTP port to query (default: 7442)\n"
         "  --theme <colors.toml>       Override Omarchy theme palette file\n"
         "  --render-preview <out.png>  Render headless 2x HiDPI PNG screenshot and exit\n"
         "  --scale <1..4>              Scale factor for --render-preview (default: 2)\n\n"
         "Options for 'up':\n"
-        "  --port <N>                  Local HTTP listen port (default: 7542)\n"
-        "  --https-port <N>            Tailscale Serve HTTPS port (default: 7543)\n"
+        "  --port <N>                  Local HTTP listen port (default: 7442)\n"
+        "  --https-port <N>            Tailscale Serve HTTPS port (default: 7443)\n"
         "  --web-dir <DIR>             Path to web/ static assets\n"
         "  --headless                  Create a headless Hyprland output if no display exists\n"
         "  --direct                    Direct Network mode (0.0.0.0 + session token auth)\n"
@@ -276,7 +276,7 @@ static void print_local_diagnostics(void) {
     bool has_wl_clip = has_executable_in_path("wl-copy") && has_executable_in_path("wl-paste");
     printf("Subsystems: pipewire=%s, wl-clipboard=%s\n",
            pw_state, has_wl_clip ? "ok" : "missing");
-    printf("Logs:       journalctl --user -u 1807tailremote-host.service -n 50 --no-pager\n");
+    printf("Logs:       journalctl --user -u tailremote-host.service -n 50 --no-pager\n");
 }
 
 static void append_meta(char *buf, size_t cap, size_t *len, const char *part) {
@@ -289,7 +289,7 @@ static void append_meta(char *buf, size_t cap, size_t *len, const char *part) {
 }
 
 static int cmd_status(int argc, char **argv) {
-    uint16_t port = 7542;
+    uint16_t port = 7442;
     for (int i = 0; i < argc; ++i) {
         if (strcmp(argv[i], "--port") == 0 && i + 1 < argc) {
             int v = atoi(argv[++i]);
@@ -297,13 +297,13 @@ static int cmd_status(int argc, char **argv) {
         }
     }
 
-    printf("1807TailRemote %s (linux/omarchy)\n", TAILREMOTE_VERSION);
+    printf("TailRemote %s (linux/omarchy)\n", TAILREMOTE_VERSION);
 
     status_query_err_t qerr = STATUS_Q_OK;
     tr_jv_t *root = query_local_status(port, &qerr);
     if (!root) {
         if (qerr == STATUS_Q_NOT_RUNNING) {
-            printf("Status:     Not running (start with: systemctl --user start 1807tailremote-host.service)\n");
+            printf("Status:     Not running (start with: systemctl --user start tailremote-host.service)\n");
         } else if (qerr == STATUS_Q_TIMEOUT) {
             printf("Status:     Unresponsive (timed out querying 127.0.0.1:%u/api/status)\n", (unsigned)port);
         } else {
@@ -320,7 +320,7 @@ static int cmd_status(int argc, char **argv) {
 
     const tr_jv_t *direct = tr_jv_get(root, "direct");
     bool direct_enabled = tr_jv_bool(tr_jv_get(direct, "enabled"), false);
-    int64_t direct_port = tr_jv_i64(tr_jv_get(direct, "port"), 7544);
+    int64_t direct_port = tr_jv_i64(tr_jv_get(direct, "port"), 7444);
     if (direct_enabled) {
         printf("Direct:     enabled (port %lld)\n", (long long)direct_port);
     } else {
@@ -466,7 +466,7 @@ static int cmd_status(int argc, char **argv) {
 static int cmd_up(int argc, char **argv) {
     tr_host_config_t cfg;
     memset(&cfg, 0, sizeof(cfg));
-    cfg.port = 7542;
+    cfg.port = 7442;
     cfg.https_port = TR_TS_DEFAULT_HTTPS_PORT;
 
     char default_web[PATH_MAX];
@@ -518,7 +518,7 @@ static int cmd_up(int argc, char **argv) {
 
     tr_host_t *host = tr_host_create(&cfg);
     if (!host) {
-        fprintf(stderr, "Failed to initialize 1807TailRemote host\n");
+        fprintf(stderr, "Failed to initialize TailRemote host\n");
         return 1;
     }
     if (tr_host_start(host) != 0) {
@@ -527,7 +527,7 @@ static int cmd_up(int argc, char **argv) {
         return 1;
     }
 
-    printf("1807TailRemote %s running\n", TAILREMOTE_VERSION);
+    printf("TailRemote %s running\n", TAILREMOTE_VERSION);
     printf("  Local HTTP: http://%s:%u\n",
            cfg.direct_mode ? "0.0.0.0" : "127.0.0.1",
            (unsigned)tr_host_http_port(host));
@@ -543,7 +543,7 @@ static int cmd_up(int argc, char **argv) {
         nanosleep(&ts, NULL);
     }
 
-    printf("\nShutting down 1807TailRemote...\n");
+    printf("\nShutting down TailRemote...\n");
     tr_host_destroy(host);
     return 0;
 }
@@ -551,7 +551,7 @@ static int cmd_up(int argc, char **argv) {
 static int cmd_panel(int argc, char **argv) {
     tr_panel_config_t cfg;
     memset(&cfg, 0, sizeof(cfg));
-    cfg.host_port = 7542;
+    cfg.host_port = 7442;
     cfg.preview_scale = 2;
 
     for (int i = 0; i < argc; ++i) {
@@ -625,7 +625,7 @@ int main(int argc, char **argv) {
         return cmd_up(0, NULL);
     }
     if (strcmp(argv[1], "--version") == 0 || strcmp(argv[1], "-v") == 0) {
-        printf("1807tailremote %s (linux/omarchy)\n", TAILREMOTE_VERSION);
+        printf("tailremote %s (linux/omarchy)\n", TAILREMOTE_VERSION);
         return 0;
     }
     if (strcmp(argv[1], "--help") == 0 || strcmp(argv[1], "-h") == 0) {

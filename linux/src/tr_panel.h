@@ -8,7 +8,7 @@ extern "C" {
 #endif
 
 typedef struct {
-    uint16_t host_port;             /* Local host HTTP port (default: 7542, fallback 7543) */
+    uint16_t host_port;             /* Local host HTTP port (default: 7442, fallback 7443) */
     const char *theme_path;         /* Optional explicit Omarchy colors.toml path */
     const char *render_preview_path;/* Output PNG path when running headless preview */
     int preview_scale;              /* HiDPI scale for preview PNG (default: 2) */
@@ -17,7 +17,7 @@ typedef struct {
 } tr_panel_config_t;
 
 /*
- * Open the native Wayland 1807TailRemote Hub window with live Omarchy theme sync.
+ * Open the native Wayland TailRemote Hub window with live Omarchy theme sync.
  * Returns 0 on clean close, non-zero on error (e.g., no Wayland display or missing libcairo).
  */
 int tr_panel_run(const tr_panel_config_t *cfg);

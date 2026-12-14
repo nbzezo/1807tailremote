@@ -23,8 +23,8 @@ fi
 
 ../tailrtc/scripts/build_mbedtls_min.sh
 TAILREMOTE_UI_TEST=0 ./build.sh
-app="$PWD/.build/1807TailRemote.app"
-base="1807TailRemote-${version}-${arch}"
+app="$PWD/.build/TailRemote.app"
+base="TailRemote-${version}-${arch}"
 zip_path="$dist/${base}.zip"
 dmg_path="$dist/${base}.dmg"
 staging="$dist/.dmg-staging"
@@ -32,11 +32,11 @@ staging="$dist/.dmg-staging"
 rm -f "$zip_path" "$dmg_path"
 rm -rf "$staging"
 mkdir -p "$staging"
-cp -R "$app" "$staging/1807TailRemote.app"
+cp -R "$app" "$staging/TailRemote.app"
 ln -s /Applications "$staging/Applications"
 
 ditto -c -k --norsrc --noextattr --keepParent "$app" "$zip_path"
-hdiutil create -volname "1807TailRemote" -srcfolder "$staging" -fs HFS+ -fsargs "-c c=64,a=16,e=16" -layout NONE -ov -format ULMO "$dmg_path" >/dev/null
+hdiutil create -volname "TailRemote" -srcfolder "$staging" -fs HFS+ -fsargs "-c c=64,a=16,e=16" -layout NONE -ov -format ULMO "$dmg_path" >/dev/null
 rm -rf "$staging"
 
 if [[ "$SIGN_IDENTITY" == "Developer ID Application:"* ]]; then
@@ -54,14 +54,14 @@ if [[ -n "${NOTARY_PROFILE:-}" ]]; then
     echo "Notarized and stapled:"
 else
     echo "Built (not yet notarized). Once your Developer ID cert is installed, store credentials once:"
-    echo "  xcrun notarytool store-credentials 1807tailremote --apple-id <email> --team-id <TEAM_ID> --password <app-specific-password>"
+    echo "  xcrun notarytool store-credentials tailremote --apple-id <email> --team-id <TEAM_ID> --password <app-specific-password>"
     echo "Then run:"
-    echo "  NOTARY_PROFILE=1807tailremote ./macos/release.sh"
+    echo "  NOTARY_PROFILE=tailremote ./macos/release.sh"
 fi
 
 ls -lh "$dmg_path" "$zip_path"
 
-bin_bytes=$(stat -f%z "$app/Contents/MacOS/1807TailRemote")
+bin_bytes=$(stat -f%z "$app/Contents/MacOS/TailRemote")
 web_bytes=$(find "$app/Contents/Resources/Web" -type f -exec stat -f%z {} + | awk '{s+=$1} END {print s+0}')
 dmg_bytes=$(stat -f%z "$dmg_path")
 awk -v bin="$bin_bytes" -v web="$web_bytes" -v dmg="$dmg_bytes" 'BEGIN {

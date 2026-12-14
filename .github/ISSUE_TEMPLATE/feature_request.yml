@@ -1,12 +1,12 @@
 name: Feature Request
-description: Suggest an improvement or new capability for 1807TailRemote
+description: Suggest an improvement or new capability for TailRemote
 title: "[Feature]: "
 labels: ["enhancement"]
 body:
   - type: markdown
     attributes:
       value: |
-        1807TailRemote maintains a clean-room codebase: no PRs, code patches, or implementations are needed. Clear use cases, minimal test cases, diagnostics, and design directions are encouraged.
+        TailRemote maintains a clean-room codebase: no PRs, code patches, or implementations are needed. Clear use cases, minimal test cases, diagnostics, and design directions are encouraged.
   - type: textarea
     id: problem
     attributes:

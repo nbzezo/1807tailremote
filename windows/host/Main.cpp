@@ -27,7 +27,7 @@ constexpr UINT tray = WM_APP + 1;
 UINT taskbarCreatedMsg = 0;
 
 bool isServiceHostRunning() {
-    HANDLE m = OpenMutexW(SYNCHRONIZE, FALSE, L"Global\\1807TailRemote.Host");
+    HANDLE m = OpenMutexW(SYNCHRONIZE, FALSE, L"Global\\TailRemote.Host");
     if (m) {
         CloseHandle(m);
         return true;
@@ -45,7 +45,7 @@ void waitForServiceHost(DWORD timeoutMs) {
 void panel(const wchar_t* params = nullptr);
 
 void closeExistingTrayAndWait(DWORD timeoutMs) {
-    HWND existing = FindWindowW(L"1807TailRemoteHost", nullptr);
+    HWND existing = FindWindowW(L"TailRemoteHost", nullptr);
     if (!existing) return;
     DWORD pid = 0;
     GetWindowThreadProcessId(existing, &pid);
@@ -61,14 +61,14 @@ void closeExistingTrayAndWait(DWORD timeoutMs) {
 }
 
 HANDLE acquireTrayMutexWithHandoff(bool serviceMode, bool openPanelOnExisting) {
-    HANDLE traySingle = CreateMutexW(nullptr, FALSE, L"Local\\1807TailRemote.Tray");
+    HANDLE traySingle = CreateMutexW(nullptr, FALSE, L"Local\\TailRemote.Tray");
     if (!traySingle) return nullptr;
     if (GetLastError() != ERROR_ALREADY_EXISTS) return traySingle;
 
-    // Wait for an existing Local\1807TailRemote.Tray mutex to clear during mode transitions.
+    // Wait for an existing Local\TailRemote.Tray mutex to clear during mode transitions.
     bool shouldReplace = !serviceMode;
     if (serviceMode) {
-        if (HANDLE oldHost = OpenMutexW(SYNCHRONIZE, FALSE, L"Local\\1807TailRemote.Host")) {
+        if (HANDLE oldHost = OpenMutexW(SYNCHRONIZE, FALSE, L"Local\\TailRemote.Host")) {
             CloseHandle(oldHost);
             shouldReplace = true;
         }
@@ -86,7 +86,7 @@ HANDLE acquireTrayMutexWithHandoff(bool serviceMode, bool openPanelOnExisting) {
     closeExistingTrayAndWait(5000);
     const ULONGLONG deadline = GetTickCount64() + 5000;
     while (GetTickCount64() < deadline) {
-        traySingle = CreateMutexW(nullptr, FALSE, L"Local\\1807TailRemote.Tray");
+        traySingle = CreateMutexW(nullptr, FALSE, L"Local\\TailRemote.Tray");
         if (!traySingle) return nullptr;
         if (GetLastError() != ERROR_ALREADY_EXISTS) return traySingle;
         CloseHandle(traySingle);
@@ -96,7 +96,7 @@ HANDLE acquireTrayMutexWithHandoff(bool serviceMode, bool openPanelOnExisting) {
 }
 
 void panel(const wchar_t* params) {
-    auto app = tv::fs::join(tv::executableDirectory(), L"1807TailRemote.exe");
+    auto app = tv::fs::join(tv::executableDirectory(), L"TailRemote.exe");
     std::wstring fullParams = L"--panel";
     if (params && *params) {
         fullParams += L" ";
@@ -165,10 +165,10 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR args, int show) {
     if (arg == L"--install-service") return tv::installService();
     if (arg == L"--uninstall-service") return tv::uninstallService();
     if (arg == L"--host") {
-        HANDLE single = CreateMutexW(nullptr, FALSE, L"Global\\1807TailRemote.Host");
+        HANDLE single = CreateMutexW(nullptr, FALSE, L"Global\\TailRemote.Host");
         if (!single) return 1;
         if (GetLastError() == ERROR_ALREADY_EXISTS) { CloseHandle(single); return 0; }
-        HANDLE stopEvt = OpenEventW(SYNCHRONIZE, FALSE, L"Global\\1807TailRemote.ServiceStop");
+        HANDLE stopEvt = OpenEventW(SYNCHRONIZE, FALSE, L"Global\\TailRemote.ServiceStop");
         std::thread watcher([stopEvt] {
             if (!stopEvt) return;
             WaitForSingleObject(stopEvt, INFINITE);
@@ -192,7 +192,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR args, int show) {
     const bool serviceMode = tv::serviceManaged() || isServiceHostRunning();
     HANDLE hostSingle = nullptr;
     if (!serviceMode) {
-        hostSingle = CreateMutexW(nullptr, FALSE, L"Local\\1807TailRemote.Host");
+        hostSingle = CreateMutexW(nullptr, FALSE, L"Local\\TailRemote.Host");
         if (!hostSingle) return 1;
         if (GetLastError() == ERROR_ALREADY_EXISTS) {
             if (arg != L"--tray") panel();
@@ -209,9 +209,9 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR args, int show) {
 
     taskbarCreatedMsg = RegisterWindowMessageW(L"TaskbarCreated");
     WNDCLASSW wc{};
-    wc.lpfnWndProc = messages; wc.hInstance = instance; wc.lpszClassName = L"1807TailRemoteHost";
+    wc.lpfnWndProc = messages; wc.hInstance = instance; wc.lpszClassName = L"TailRemoteHost";
     RegisterClassW(&wc);
-    HWND window = CreateWindowW(wc.lpszClassName, L"1807TailRemote", 0, 0,0,0,0,nullptr,nullptr,instance,nullptr);
+    HWND window = CreateWindowW(wc.lpszClassName, L"TailRemote", 0, 0,0,0,0,nullptr,nullptr,instance,nullptr);
     if (!window) {
         CloseHandle(traySingle);
         if (hostSingle) CloseHandle(hostSingle);
@@ -219,7 +219,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR args, int show) {
     }
     icon.hWnd = window; icon.uID = 1; icon.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP;
     icon.uCallbackMessage = tray; icon.hIcon = LoadIconW(instance, MAKEINTRESOURCEW(101));
-    wcscpy_s(icon.szTip,L"1807TailRemote");
+    wcscpy_s(icon.szTip,L"TailRemote");
     Shell_NotifyIconW(NIM_ADD, &icon);
     int result = 0;
     std::thread host;
@@ -232,7 +232,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR args, int show) {
             if (!tv::serve(false, quitting, nullptr, nullptr, nullptr, &err)) {
                 std::wstring text = tv::i18n::toWide(err);
                 OutputDebugStringW(text.c_str());
-                MessageBoxW(nullptr, text.c_str(), L"1807TailRemote", MB_ICONERROR);
+                MessageBoxW(nullptr, text.c_str(), L"TailRemote", MB_ICONERROR);
                 result = 1;
             }
             PostMessageW(window,WM_CLOSE,0,0);

@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        1807TailRemote maintains a clean-room codebase: no PRs, code patches, diffs, or implementations are needed. Clear reproduction steps, minimal test cases, redacted diagnostics, and desired behavior are always welcome.
+        TailRemote maintains a clean-room codebase: no PRs, code patches, diffs, or implementations are needed. Clear reproduction steps, minimal test cases, redacted diagnostics, and desired behavior are always welcome.
   - type: dropdown
     id: host_os
     attributes:
@@ -44,5 +44,5 @@ body:
     id: status
     attributes:
       label: "Diagnostic output (optional)"
-      description: "Paste the output of `1807tailremote status` (redact your hostname or IP if needed)."
+      description: "Paste the output of `tailremote status` (redact your hostname or IP if needed)."
       render: text

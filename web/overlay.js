@@ -120,8 +120,8 @@ export function initOverlay({
   let slowConnectPoll;
   let activeTouchCursorShape = 'default';
 
-  completedUpdateVersion = sessionStorage.getItem('1807tailremote-updated-version');
-  sessionStorage.removeItem('1807tailremote-updated-version');
+  completedUpdateVersion = sessionStorage.getItem('tailremote-updated-version');
+  sessionStorage.removeItem('tailremote-updated-version');
 
   receiveHostUpdate = (update) => {
     const panels = getPanels();
@@ -130,7 +130,7 @@ export function initOverlay({
       hostUpdating = false;
       ++updatePollGeneration;
       clearTimeout(updatePollTimer);
-      sessionStorage.removeItem('1807tailremote-updated-version');
+      sessionStorage.removeItem('tailremote-updated-version');
       completedUpdateVersion = null;
       const session = getCurrent();
       if (session?.pc.connectionState === 'connected') {
@@ -146,7 +146,7 @@ export function initOverlay({
     }
     if (update?.state !== 'installing' || hostUpdating) return;
     panels.closePanel();
-    sessionStorage.setItem('1807tailremote-updated-version', update.available || '');
+    sessionStorage.setItem('tailremote-updated-version', update.available || '');
     showConnection(t('update.reconnectingTitle', { version: update.available || '' }));
     hostUpdating = true;
     $('connectionSub').textContent = t('update.reconnectingSub');

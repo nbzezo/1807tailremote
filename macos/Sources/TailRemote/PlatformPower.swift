@@ -11,7 +11,7 @@ enum PlatformPower {
     static func wakeDisplay() {
         var id: IOPMAssertionID = 0
         let result = IOPMAssertionDeclareUserActivity(
-            "1807TailRemote remote desktop session" as CFString,
+            "TailRemote remote desktop session" as CFString,
             kIOPMUserActiveLocal,
             &id
         )
@@ -29,7 +29,7 @@ enum PlatformPower {
             let result = IOPMAssertionCreateWithName(
                 kIOPMAssertionTypePreventUserIdleDisplaySleep as CFString,
                 IOPMAssertionLevel(kIOPMAssertionLevelOn),
-                "Active 1807TailRemote remote desktop session" as CFString,
+                "Active TailRemote remote desktop session" as CFString,
                 &id
             )
             if result == kIOReturnSuccess {

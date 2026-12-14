@@ -19,7 +19,7 @@ final class MediaEngine {
         } else if !sessions.isEmpty, activity == nil {
             activity = ProcessInfo.processInfo.beginActivity(
                 options: [.userInitiated, .latencyCritical],
-                reason: "Active 1807TailRemote remote desktop session"
+                reason: "Active TailRemote remote desktop session"
             )
         }
     }
@@ -32,7 +32,7 @@ final class MediaEngine {
             do {
                 self.backend = try MediaTransportRegistry.makeBackend()
             } catch {
-                NSLog("1807TailRemote: %@; falling back to 'tailrtc'.", error.localizedDescription)
+                NSLog("TailRemote: %@; falling back to 'tailrtc'.", error.localizedDescription)
                 self.backend = TailRTCBackend(useSystemAudioCapture: true)
             }
             #else

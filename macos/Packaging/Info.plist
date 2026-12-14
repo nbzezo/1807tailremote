@@ -3,13 +3,13 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleIdentifier</key>
-    <string>com.reddawn.1807tailremote</string>
+    <string>com.reddawn.tailremote</string>
     <key>CFBundleExecutable</key>
-    <string>1807TailRemote</string>
+    <string>TailRemote</string>
     <key>CFBundleName</key>
-    <string>1807TailRemote</string>
+    <string>TailRemote</string>
     <key>CFBundleDisplayName</key>
-    <string>1807TailRemote</string>
+    <string>TailRemote</string>
     <key>CFBundleIconFile</key>
     <string>TailRemote.icns</string>
     <key>CFBundlePackageType</key>
@@ -25,7 +25,7 @@
     <key>LSUIElement</key>
     <true/>
     <key>NSLocalNetworkUsageDescription</key>
-    <string>1807TailRemote connects your browser to this Mac over your Tailscale network.</string>
+    <string>TailRemote connects your browser to this Mac over your Tailscale network.</string>
     <key>NSAudioCaptureUsageDescription</key>
     <string>Stream this Mac’s system audio when the viewer turns sound on.</string>
 </dict>

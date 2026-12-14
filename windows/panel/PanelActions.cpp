@@ -35,7 +35,7 @@ bool focusExistingPeerWindow(const std::wstring &peerName) {
             auto lower = toLowerCopy(title);
             const std::wstring prefix = c->needle + L" \u00B7 ";
             const std::wstring tightPrefix = c->needle + L" \u00B7";
-            if (lower.find(L"1807tailremote") != std::wstring::npos &&
+            if (lower.find(L"tailremote") != std::wstring::npos &&
                 (lower.rfind(prefix, 0) == 0 || lower.rfind(tightPrefix, 0) == 0)) {
                 c->found = hwnd;
                 return FALSE;
@@ -371,7 +371,7 @@ void connectPeer(size_t i) {
         armCooldown(600);
         return;
     }
-    auto url = L"https://" + peers[i].dns + L":7543";
+    auto url = L"https://" + peers[i].dns + L":7443";
     if (openUrl(url, /*appMode=*/true)) {
         armCooldown(3000);
     } else {
@@ -404,7 +404,7 @@ void wakePeerAt(size_t i) {
                 : tv::i18n::toWide(res.via);
             payload->text = tv::i18n::format(tv::i18n::tr(lang, tv::i18n::Key::DeviceWakeSentViaFmt), L"{host}", host);
         } else {
-            const bool noRelay = res.error.find("no online 1807TailRemote peer") != std::string::npos
+            const bool noRelay = res.error.find("no online TailRemote peer") != std::string::npos
                 || res.error.find("Not on ") != std::string::npos;
             payload->text = tv::i18n::tr(lang, noRelay ? tv::i18n::Key::DeviceWakeNoRelay : tv::i18n::Key::DeviceWakeFailed);
         }
@@ -435,7 +435,7 @@ void activate(int id) {
         std::thread([owner, enable] {
             wchar_t selfPath[MAX_PATH]{};
             GetModuleFileNameW(nullptr, selfPath, MAX_PATH);
-            auto hostExe = tv::fs::join(tv::fs::parentPath(selfPath), L"1807TailRemote.exe");
+            auto hostExe = tv::fs::join(tv::fs::parentPath(selfPath), L"TailRemote.exe");
             SHELLEXECUTEINFOW sei{sizeof sei};
             sei.fMask = SEE_MASK_NOCLOSEPROCESS;
             sei.hwnd = owner;

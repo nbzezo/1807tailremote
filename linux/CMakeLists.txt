@@ -107,8 +107,8 @@ set(TR_LINUX_SOURCES
   ${TR_WL_GENERATED_HDRS}
 )
 
-add_executable(1807tailremote ${TR_LINUX_SOURCES})
-target_include_directories(1807tailremote PRIVATE
+add_executable(tailremote ${TR_LINUX_SOURCES})
+target_include_directories(tailremote PRIVATE
   "${CMAKE_CURRENT_SOURCE_DIR}/include"
   "${CMAKE_CURRENT_SOURCE_DIR}/src"
   "${CMAKE_CURRENT_SOURCE_DIR}/../windows/panel"
@@ -117,12 +117,12 @@ target_include_directories(1807tailremote PRIVATE
 if(NOT DEFINED TAILREMOTE_VERSION)
   set(TAILREMOTE_VERSION "2.0.0")
 endif()
-target_compile_definitions(1807tailremote PRIVATE
+target_compile_definitions(tailremote PRIVATE
   TAILREMOTE_VERSION="${TAILREMOTE_VERSION}"
   TAILREMOTE_HAS_VAAPI=1
   _GNU_SOURCE
 )
-target_compile_options(1807tailremote PRIVATE
+target_compile_options(tailremote PRIVATE
   -Wall -Wextra -Werror
   $<$<C_COMPILER_ID:GNU>:-Wno-format-truncation>
   $<$<CONFIG:Release>:-Os -ffunction-sections -fdata-sections -fvisibility=hidden -fno-exceptions -fno-unwind-tables -fno-asynchronous-unwind-tables -fomit-frame-pointer -fno-ident -fmerge-all-constants>
@@ -130,11 +130,11 @@ target_compile_options(1807tailremote PRIVATE
 )
 set_source_files_properties(${TR_WL_GENERATED_SRCS} PROPERTIES COMPILE_OPTIONS "-Wno-unused-parameter")
 
-target_link_options(1807tailremote PRIVATE
+target_link_options(tailremote PRIVATE
   $<$<CONFIG:Release>:-Wl,--gc-sections -Wl,--as-needed -Wl,--build-id=none>
   $<$<AND:$<CONFIG:Release>,$<C_COMPILER_ID:GNU>>:-flto=auto>
 )
-target_link_libraries(1807tailremote PRIVATE
+target_link_libraries(tailremote PRIVATE
   tailrtc
   tailopus
   tailhttp
@@ -144,8 +144,8 @@ target_link_libraries(1807tailremote PRIVATE
   m
 )
 if(PIPEWIRE_FOUND)
-  target_compile_definitions(1807tailremote PRIVATE TAILREMOTE_HAS_PIPEWIRE=1)
-  target_link_libraries(1807tailremote PRIVATE PkgConfig::PIPEWIRE)
+  target_compile_definitions(tailremote PRIVATE TAILREMOTE_HAS_PIPEWIRE=1)
+  target_link_libraries(tailremote PRIVATE PkgConfig::PIPEWIRE)
 endif()
 
 include(CTest)

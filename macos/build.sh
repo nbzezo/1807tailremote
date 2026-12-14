@@ -69,22 +69,22 @@ if [[ "$configuration" == "release" ]]; then
 fi
 swift build -c "$configuration" --arch "$arch" --product TailRemote "${build_flags[@]}"
 products=$(swift build -c "$configuration" --arch "$arch" --show-bin-path)
-app="$PWD/.build/1807TailRemote.app"
+app="$PWD/.build/TailRemote.app"
 
 rm -rf "$app/Contents/Frameworks"
 mkdir -p "$app/Contents/"{MacOS,Resources,Library/LaunchDaemons}
 cp Packaging/Info.plist "$app/Contents/Info.plist"
 rm -f "$app/Contents/Resources/Assets.car"
 cp Packaging/TailRemote.icns "$app/Contents/Resources/"
-cp Packaging/com.reddawn.1807tailremote.daemon.plist "$app/Contents/Library/LaunchDaemons/"
-cp "$products/TailRemote" "$app/Contents/MacOS/1807TailRemote"
+cp Packaging/com.reddawn.tailremote.daemon.plist "$app/Contents/Library/LaunchDaemons/"
+cp "$products/TailRemote" "$app/Contents/MacOS/"
 rsync -a --delete ../web/ "$app/Contents/Resources/Web/"
 
 if [[ "$configuration" == "release" ]]; then
     # Served dynamically (180x180 PNG cached from TailRemote.icns) by Server.swift.
     rm -f "$app/Contents/Resources/Web/icon-180.png"
     python3 ../scripts/minify-web.py "$app/Contents/Resources/Web"
-    strip -N "$app/Contents/MacOS/1807TailRemote"
+    strip -N "$app/Contents/MacOS/TailRemote"
 fi
 
 if [[ -n "${SIGN_IDENTITY:-}" ]]; then
@@ -92,7 +92,7 @@ if [[ -n "${SIGN_IDENTITY:-}" ]]; then
 else
     identities=$(security find-identity -v -p codesigning)
     identity=""
-    for installed in "$HOME/Applications/1807TailRemote.app" "/Applications/1807TailRemote.app"; do
+    for installed in "$HOME/Applications/TailRemote.app" "/Applications/TailRemote.app"; do
         if [[ -d "$installed" ]]; then
             installed_auth=$(codesign -dvv "$installed" 2>&1 | awk -F= '/^Authority=/{print $2; exit}')
             if [[ -n "$installed_auth" ]] && grep -Fq "\"$installed_auth\"" <<< "$identities"; then

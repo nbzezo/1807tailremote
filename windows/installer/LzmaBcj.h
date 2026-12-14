@@ -9,7 +9,7 @@ extern "C" {
 #endif
 
 /*
- * 1807TailRemote embedded payload container ("TRL1"):
+ * TailRemote embedded payload container ("TRL1"):
  *   [0..3]   Magic "TRL1"
  *   [4]      LZMA1 properties byte (lc + lp * 9 + pb * 45)
  *   [5..8]   dictSize (uint32 LE)

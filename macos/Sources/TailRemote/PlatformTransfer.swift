@@ -274,7 +274,7 @@ final class PlatformTransfer {
     }
 
     func setClipboardFiles(_ filenames: [String]) throws {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("1807TailRemoteClipboard", isDirectory: true)
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("TailRemoteClipboard", isDirectory: true)
         guard Self.lstatMode(at: dir.path) == S_IFDIR else {
             throw PlatformError("No valid clipboard files.", status: 400)
         }
@@ -464,7 +464,7 @@ final class PlatformTransfer {
             case "desktop":
                 baseDir = FileManager.default.urls(for: .desktopDirectory, in: .userDomainMask)[0]
             case "clipboard":
-                baseDir = FileManager.default.temporaryDirectory.appendingPathComponent("1807TailRemoteClipboard", isDirectory: true)
+                baseDir = FileManager.default.temporaryDirectory.appendingPathComponent("TailRemoteClipboard", isDirectory: true)
                 try FileManager.default.createDirectory(at: baseDir, withIntermediateDirectories: true)
                 guard Self.lstatMode(at: baseDir.path) == S_IFDIR else {
                     throw PlatformError("Invalid clipboard directory.", status: 500)
@@ -572,7 +572,7 @@ final class PlatformTransfer {
     }
 
     private nonisolated static func pruneOldClipboardFiles() {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("1807TailRemoteClipboard", isDirectory: true)
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("TailRemoteClipboard", isDirectory: true)
         guard let items = try? FileManager.default.contentsOfDirectory(
             at: dir, includingPropertiesForKeys: [.contentModificationDateKey], options: .skipsHiddenFiles
         ) else { return }

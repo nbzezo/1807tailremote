@@ -1,8 +1,8 @@
 import AppKit
 import Foundation
 
-/// Agent- and script-friendly CLI entrypoint embedded inside the 1807TailRemote binary.
-/// Invoked when the executable receives a known subcommand (e.g. `1807tailremote status`).
+/// Agent- and script-friendly CLI entrypoint embedded inside the TailRemote binary.
+/// Invoked when the executable receives a known subcommand (e.g. `tailremote status`).
 enum TailRemoteCLI {
     private static let subcommands = [
         "start", "stop", "url", "status", "update", "display", "direct", "wake", "help", "--help", "-h"
@@ -20,7 +20,7 @@ enum TailRemoteCLI {
     static func activateExistingIfRunning() {
         let myPID = ProcessInfo.processInfo.processIdentifier
         let existing = NSRunningApplication
-            .runningApplications(withBundleIdentifier: "com.reddawn.1807tailremote")
+            .runningApplications(withBundleIdentifier: "com.reddawn.tailremote")
             .contains { $0.processIdentifier != myPID }
         guard existing else { return }
         let appURL = resolveAppBundleURL()
@@ -66,23 +66,23 @@ enum TailRemoteCLI {
 
     private static func printHelp() {
         out("""
-        1807TailRemote - Remote desktop over Tailscale
+        TailRemote - Remote desktop over Tailscale
 
         Usage:
-          1807tailremote                         Open the 1807TailRemote desktop window
-          1807tailremote start [--headless]      Launch host in background and wait until ready
-          1807tailremote stop                    Stop the running 1807TailRemote host
-          1807tailremote status                  Show host status, URL, displays, and online peers
-          1807tailremote url                     Print this device's HTTPS remote desktop URL
-          1807tailremote update                  Check for updates and install if available
-          1807tailremote display add --width W --height H [--hidpi]
+          tailremote                         Open the TailRemote desktop window
+          tailremote start [--headless]      Launch host in background and wait until ready
+          tailremote stop                    Stop the running TailRemote host
+          tailremote status                  Show host status, URL, displays, and online peers
+          tailremote url                     Print this device's HTTPS remote desktop URL
+          tailremote update                  Check for updates and install if available
+          tailremote display add --width W --height H [--hidpi]
                                              Create a virtual display
-          1807tailremote display remove          Remove the virtual display
-          1807tailremote direct on [--port N]    Enable Direct Network (LAN / VPN) listener
-          1807tailremote direct off              Disable Direct Network listener
-          1807tailremote direct rotate-token     Generate a new Direct Network access token
-          1807tailremote wake <peer|mac>         Send Wake-on-LAN packet to an offline peer or MAC
-          1807tailremote --help                  Show this help message
+          tailremote display remove          Remove the virtual display
+          tailremote direct on [--port N]    Enable Direct Network (LAN / VPN) listener
+          tailremote direct off              Disable Direct Network listener
+          tailremote direct rotate-token     Generate a new Direct Network access token
+          tailremote wake <peer|mac>         Send Wake-on-LAN packet to an offline peer or MAC
+          tailremote --help                  Show this help message
 
         Troubleshooting & agent guide: https://tailremote.com/SKILL.md
         """)
@@ -104,7 +104,7 @@ enum TailRemoteCLI {
             try proc.run()
             proc.waitUntilExit()
         } catch {
-            return fail("Could not launch 1807TailRemote: \(error.localizedDescription)")
+            return fail("Could not launch TailRemote: \(error.localizedDescription)")
         }
 
         // Wait up to 15 seconds for HTTP server + Tailscale Serve URL to become ready.
@@ -124,23 +124,23 @@ enum TailRemoteCLI {
         if let lastStatus {
             return emitStatus(lastStatus, includePeers: false)
         }
-        return fail("Timed out waiting for 1807TailRemote host on 127.0.0.1:17681.")
+        return fail("Timed out waiting for TailRemote host on 127.0.0.1:17581.")
     }
 
     private static func runStop() -> Int32 {
-        let running = NSRunningApplication.runningApplications(withBundleIdentifier: "com.reddawn.1807tailremote")
+        let running = NSRunningApplication.runningApplications(withBundleIdentifier: "com.reddawn.tailremote")
         let myPID = ProcessInfo.processInfo.processIdentifier
         var stopped = 0
         for app in running where app.processIdentifier != myPID {
             if app.terminate() { stopped += 1 }
         }
-        out(stopped > 0 ? "Stopped 1807TailRemote." : "1807TailRemote is not running.")
+        out(stopped > 0 ? "Stopped TailRemote." : "TailRemote is not running.")
         return 0
     }
 
     private static func runURL() -> Int32 {
         guard let status = fetchStatus() else {
-            return fail("1807TailRemote is not running. Run `1807tailremote start` first.")
+            return fail("TailRemote is not running. Run `tailremote start` first.")
         }
         guard let url = status["url"] as? String, !url.isEmpty else {
             let reason = (status["networkError"] as? String) ?? "Tailscale HTTPS URL is not ready yet."
@@ -161,7 +161,7 @@ enum TailRemoteCLI {
             } else {
                 printSection("Peers:", peers.lines, stream: stderr)
             }
-            fputs("\nAction required:\n  - 1807TailRemote is not running. Run `1807tailremote start`.\n", stderr)
+            fputs("\nAction required:\n  - TailRemote is not running. Run `tailremote start`.\n", stderr)
             return 1
         }
         return emitStatus(status, includePeers: true)
@@ -171,7 +171,7 @@ enum TailRemoteCLI {
         let checkResult = localRequest(method: "POST", path: "/api/update/check", body: nil, timeout: 15)
         switch checkResult {
         case .notRunning:
-            return fail("1807TailRemote is not running. Run `1807tailremote start` first.")
+            return fail("TailRemote is not running. Run `tailremote start` first.")
         case .transportError(let message):
             return fail(message)
         case .response(let code, let data):
@@ -195,7 +195,7 @@ enum TailRemoteCLI {
             let installResult = localRequest(method: "POST", path: "/api/update/install", body: nil, timeout: 15)
             switch installResult {
             case .notRunning:
-                return fail("1807TailRemote is not running. Run `1807tailremote start` first.")
+                return fail("TailRemote is not running. Run `tailremote start` first.")
             case .transportError(let message):
                 return fail(message)
             case .response(let installCode, let installData):
@@ -244,7 +244,7 @@ enum TailRemoteCLI {
 
     private static func runDisplay(args: [String]) -> Int32 {
         guard let action = args.first else {
-            return fail("Usage: 1807tailremote display add --width W --height H [--hidpi] | remove")
+            return fail("Usage: tailremote display add --width W --height H [--hidpi] | remove")
         }
         switch action {
         case "add":
@@ -289,7 +289,7 @@ enum TailRemoteCLI {
 
     private static func runDirect(args: [String]) -> Int32 {
         guard let action = args.first else {
-            return fail("Usage: 1807tailremote direct on [--port N] | off | rotate-token")
+            return fail("Usage: tailremote direct on [--port N] | off | rotate-token")
         }
         var payload: [String: Any] = [:]
         switch action {
@@ -314,7 +314,7 @@ enum TailRemoteCLI {
             if let enabled = payload["enabled"] as? Bool { cfg.enabled = enabled }
             if let port = payload["port"] as? Int {
                 guard (1024...65535).contains(port), port != Int(TSAccess.localPort), port != TSAccess.remotePort else {
-                    return fail("Direct port must be between 1024 and 65535 (excluding 7543 and 17681).")
+                    return fail("Direct port must be between 1024 and 65535 (excluding 7443 and 17581).")
                 }
                 cfg.port = UInt16(port)
             }
@@ -328,7 +328,7 @@ enum TailRemoteCLI {
             }
             let ifaces = DirectNetwork.interfaces()
             let urls = ifaces.map { DirectNetwork.shareURL(ip: $0.address, port: cfg.port, token: cfg.token) }
-            out("Direct:   \(cfg.enabled ? "enabled" : "disabled") (port \(cfg.port); starts on next `1807tailremote start`)")
+            out("Direct:   \(cfg.enabled ? "enabled" : "disabled") (port \(cfg.port); starts on next `tailremote start`)")
             if cfg.enabled, !urls.isEmpty { printSection("URLs:", urls) }
             return 0
         case .transportError(let message):
@@ -359,7 +359,7 @@ enum TailRemoteCLI {
                 broadcastOverride = args[i + 1]
                 i += 2
             } else if arg == "--help" || arg == "-h" {
-                out("Usage: 1807tailremote wake <peer|mac> [--broadcast <ip>]")
+                out("Usage: tailremote wake <peer|mac> [--broadcast <ip>]")
                 return 0
             } else if arg.hasPrefix("-") {
                 return fail("Unknown flag: \(arg)")
@@ -371,7 +371,7 @@ enum TailRemoteCLI {
             }
         }
         guard let target, !target.isEmpty else {
-            return fail("Usage: 1807tailremote wake <peer|mac> [--broadcast <ip>]")
+            return fail("Usage: tailremote wake <peer|mac> [--broadcast <ip>]")
         }
         if let broadcastOverride, !WakeOnLAN.isValidBroadcastIPv4(broadcastOverride) {
             return fail("Invalid broadcast IPv4 address: \(broadcastOverride)")
@@ -392,7 +392,7 @@ enum TailRemoteCLI {
                     return fail(error.localizedDescription)
                 }
             }
-            return fail("No cached MAC address found for '\(target)'. Run `1807tailremote status` while the peer is online first, or pass a MAC address (XX:XX:XX:XX:XX:XX).")
+            return fail("No cached MAC address found for '\(target)'. Run `tailremote status` while the peer is online first, or pass a MAC address (XX:XX:XX:XX:XX:XX).")
         }
 
         let sem = DispatchSemaphore(value: 0)
@@ -447,18 +447,18 @@ enum TailRemoteCLI {
 
         var actions: [String] = []
         if !screenRecording {
-            actions.append("Enable Screen Recording for 1807TailRemote in System Settings -> Privacy & Security -> Screen Recording.")
+            actions.append("Enable Screen Recording for TailRemote in System Settings -> Privacy & Security -> Screen Recording.")
         }
         if !accessibility {
-            actions.append("Enable Accessibility for 1807TailRemote in System Settings -> Privacy & Security -> Accessibility.")
+            actions.append("Enable Accessibility for TailRemote in System Settings -> Privacy & Security -> Accessibility.")
         }
         let tailscaleReady = url?.isEmpty == false && networkError == nil
         let directReady = directEnabled && direct?["listening"] as? Bool == true && !directURLs.isEmpty && direct?["error"] == nil
         if !tailscaleReady && !directReady {
-            actions.append((direct?["error"] as? String) ?? networkError ?? "Connect Tailscale and enable HTTPS on your tailnet, or enable Direct Network (`1807tailremote direct on`).")
+            actions.append((direct?["error"] as? String) ?? networkError ?? "Connect Tailscale and enable HTTPS on your tailnet, or enable Direct Network (`tailremote direct on`).")
         }
         if displays.isEmpty {
-            actions.append("No display detected. Run `1807tailremote display add --width 1920 --height 1080 --hidpi` to create a virtual display.")
+            actions.append("No display detected. Run `tailremote display add --width 1920 --height 1080 --hidpi` to create a virtual display.")
         }
 
         let ready = actions.isEmpty
@@ -482,7 +482,7 @@ enum TailRemoteCLI {
         out("Device:   \(name)")
         if let version, !version.isEmpty {
             if let availableVersion, !availableVersion.isEmpty, availableVersion != version {
-                out("Version:  \(version) (\(availableVersion) available; run `1807tailremote update`)")
+                out("Version:  \(version) (\(availableVersion) available; run `tailremote update`)")
             } else {
                 out("Version:  \(version)")
             }
@@ -616,25 +616,25 @@ enum TailRemoteCLI {
     }
 
     private static func localRequest(method: String, path: String, body: [String: Any]?, timeout: TimeInterval = 5) -> LocalRequestResult {
-        guard let url = URL(string: "http://127.0.0.1:17681\(path)") else { return .transportError("Invalid local API URL.") }
+        guard let url = URL(string: "http://127.0.0.1:17581\(path)") else { return .transportError("Invalid local API URL.") }
         var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: timeout)
         req.httpMethod = method
         if method != "GET" && method != "HEAD" {
-            req.setValue("http://127.0.0.1:17681", forHTTPHeaderField: "Origin")
+            req.setValue("http://127.0.0.1:17581", forHTTPHeaderField: "Origin")
         }
         if let body, let encoded = try? JSONSerialization.data(withJSONObject: body) {
             req.httpBody = encoded
             req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         }
         let sem = DispatchSemaphore(value: 0)
-        var result: LocalRequestResult = .transportError("Could not reach local 1807TailRemote host.")
+        var result: LocalRequestResult = .transportError("Could not reach local TailRemote host.")
         URLSession.shared.dataTask(with: req) { data, response, error in
             if let http = response as? HTTPURLResponse {
                 result = .response(http.statusCode, data)
             } else if let urlErr = error as? URLError, urlErr.code == .cannotConnectToHost {
                 result = .notRunning
             } else {
-                result = .transportError(error?.localizedDescription ?? "Could not reach local 1807TailRemote host.")
+                result = .transportError(error?.localizedDescription ?? "Could not reach local TailRemote host.")
             }
             sem.signal()
         }.resume()
@@ -643,8 +643,8 @@ enum TailRemoteCLI {
     }
 
     private static func resolveAppBundleURL() -> URL {
-        // Walk up from Contents/MacOS/1807TailRemote to 1807TailRemote.app using the real executable path
-        // (CommandLine.arguments[0] is bare "1807tailremote" when invoked through a PATH symlink).
+        // Walk up from Contents/MacOS/TailRemote to TailRemote.app using the real executable path
+        // (CommandLine.arguments[0] is bare "tailremote" when invoked through a PATH symlink).
         if let exec = Bundle.main.executableURL?.resolvingSymlinksInPath() {
             let bundle = exec.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             if bundle.pathExtension == "app" {
@@ -655,11 +655,11 @@ enum TailRemoteCLI {
         if bundleURL.pathExtension == "app" {
             return bundleURL
         }
-        let systemApp = URL(fileURLWithPath: "/Applications/1807TailRemote.app")
+        let systemApp = URL(fileURLWithPath: "/Applications/TailRemote.app")
         if FileManager.default.fileExists(atPath: systemApp.path) {
             return systemApp
         }
-        return FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Applications/1807TailRemote.app")
+        return FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Applications/TailRemote.app")
     }
 
     private static func intFlag(_ flag: String, in args: [String]) -> Int? {

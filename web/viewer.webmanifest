@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "1807TailRemote",
-  "short_name": "1807TailRemote",
+  "name": "TailRemote",
+  "short_name": "TailRemote",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Lightweight Waybar custom module for 1807TailRemote (Omarchy / Hyprland).
+# Lightweight Waybar custom module for TailRemote (Omarchy / Hyprland).
 # Waybar config snippet:
-#   "custom/1807tailremote": {
-#     "exec": "/usr/share/1807tailremote/waybar-1807tailremote.sh",
+#   "custom/tailremote": {
+#     "exec": "/usr/share/tailremote/waybar-tailremote.sh",
 #     "return-type": "json",
 #     "interval": 5,
 #     "tooltip": true
@@ -10,7 +10,7 @@
 
 set -euo pipefail
 
-API_URL="${TAILREMOTE_API_URL:-http://127.0.0.1:7543/api/status}"
+API_URL="${TAILREMOTE_API_URL:-http://127.0.0.1:7443/api/status}"
 
 json_escape() {
     local s="$1"
@@ -23,7 +23,7 @@ json_escape() {
 }
 
 if ! payload="$(curl -fsS --max-time 1 "$API_URL" 2>/dev/null)"; then
-    printf '{"text":"","tooltip":"1807TailRemote offline","class":"offline","alt":"offline"}\n'
+    printf '{"text":"","tooltip":"TailRemote offline","class":"offline","alt":"offline"}\n'
     exit 0
 fi
 
@@ -46,9 +46,9 @@ if ! [[ "$connections" =~ ^[0-9]+$ ]]; then
     connections=0
 fi
 
-header="1807TailRemote"
+header="TailRemote"
 if [[ -n "$name" ]]; then
-    header="1807TailRemote (${name})"
+    header="TailRemote (${name})"
 fi
 
 if (( connections > 0 )); then

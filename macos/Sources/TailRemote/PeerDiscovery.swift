@@ -56,7 +56,7 @@ enum PeerDiscovery {
         guard let (data, response) = try? await directSession.data(for: request),
               (response as? HTTPURLResponse)?.statusCode == 200,
               let dict = try? JSONObject.decode(data),
-              dict["service"] as? String == "1807tailremote" else { return nil }
+              dict["service"] as? String == "tailremote" else { return nil }
         return JSONObject.bool(dict, "viewing") ?? false
     }
 
@@ -91,7 +91,7 @@ enum PeerDiscovery {
     ) -> DesktopPeer? {
         guard (response as? HTTPURLResponse)?.statusCode == 200,
               let dict = try? JSONObject.decode(data),
-              dict["service"] as? String == "1807tailremote",
+              dict["service"] as? String == "tailremote",
               let name = dict["name"] as? String else { return nil }
         let viewing = JSONObject.bool(dict, "viewing") ?? false
         let deviceType = dict["deviceType"] as? String

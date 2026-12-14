@@ -34,7 +34,7 @@ struct UpdateManifest: Sendable {
         let rawVersion = (dict["version"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
         let topVersion = rawVersion?.isEmpty == false ? rawVersion : nil
         guard let rawPlatforms = dict["platforms"] as? [String: Any] else {
-            throw NSError(domain: "1807TailRemoteUpdater", code: 1, userInfo: [
+            throw NSError(domain: "TailRemoteUpdater", code: 1, userInfo: [
                 NSLocalizedDescriptionKey: "Invalid update manifest."
             ])
         }
@@ -43,7 +43,7 @@ struct UpdateManifest: Sendable {
             if let obj = v as? [String: Any], let asset = PlatformAsset(dictionary: obj) { parsedPlatforms[k] = asset }
         }
         guard topVersion != nil || parsedPlatforms.values.contains(where: { $0.version != nil }) else {
-            throw NSError(domain: "1807TailRemoteUpdater", code: 1, userInfo: [
+            throw NSError(domain: "TailRemoteUpdater", code: 1, userInfo: [
                 NSLocalizedDescriptionKey: "Invalid update manifest."
             ])
         }
@@ -100,9 +100,9 @@ enum SemVer {
 @MainActor
 final class AppUpdater {
     static let shared = AppUpdater()
-    static let didChangeNotification = Notification.Name("1807TailRemoteAppUpdaterDidChange")
+    static let didChangeNotification = Notification.Name("TailRemoteAppUpdaterDidChange")
 
-    static let manifestURL = URL(string: "https://github.com/nbzezo/1807tailremote/releases/latest/download/latest.json")!
+    static let manifestURL = URL(string: "https://updates.tailremote.com/latest.json")!
 
     enum State: Equatable {
         case idle
@@ -243,7 +243,7 @@ final class AppUpdater {
                     )
                 }
             } else {
-                NSLog("1807TailRemote update check: %@", error.localizedDescription)
+                NSLog("TailRemote update check: %@", error.localizedDescription)
             }
             return error.localizedDescription
         }
@@ -285,7 +285,7 @@ final class AppUpdater {
                 return
             } catch {
                 self.state = .error(error.localizedDescription)
-                NSLog("1807TailRemote update retry failed: %@", error.localizedDescription)
+                NSLog("TailRemote update retry failed: %@", error.localizedDescription)
             }
         }
     }
@@ -341,7 +341,7 @@ final class AppUpdater {
                 self.state = .available(release)
             } catch {
                 self.state = .error(error.localizedDescription)
-                NSLog("1807TailRemote update install failed: %@", error.localizedDescription)
+                NSLog("TailRemote update install failed: %@", error.localizedDescription)
             }
         }
     }
@@ -500,7 +500,7 @@ extension AppUpdater {
         request.cachePolicy = .reloadIgnoringLocalCacheData
         let (data, response) = try await session.data(for: request)
         guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
-            throw NSError(domain: "1807TailRemoteUpdater", code: 1, userInfo: [
+            throw NSError(domain: "TailRemoteUpdater", code: 1, userInfo: [
                 NSLocalizedDescriptionKey: "Update server returned an unexpected response."
             ])
         }
@@ -511,14 +511,14 @@ extension AppUpdater {
         urls: [URL],
         onProgress: @escaping @Sendable (Double) -> Void
     ) async throws -> URL {
-        var lastError: Error = NSError(domain: "1807TailRemoteUpdater", code: 2, userInfo: [
+        var lastError: Error = NSError(domain: "TailRemoteUpdater", code: 2, userInfo: [
             NSLocalizedDescriptionKey: "No download URL available."
         ])
         for url in urls {
             do {
                 return try await downloadSingle(url: url, onProgress: onProgress)
             } catch {
-                NSLog("1807TailRemote updater: download failed from %@ (%@), trying fallback…",
+                NSLog("TailRemote updater: download failed from %@ (%@), trying fallback…",
                       url.absoluteString, error.localizedDescription)
                 lastError = error
             }
@@ -552,19 +552,19 @@ extension AppUpdater {
                     return
                 }
                 if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
-                    continuation.resume(throwing: NSError(domain: "1807TailRemoteUpdater", code: 3, userInfo: [
+                    continuation.resume(throwing: NSError(domain: "TailRemoteUpdater", code: 3, userInfo: [
                         NSLocalizedDescriptionKey: "Download failed with HTTP status \(http.statusCode)."
                     ]))
                     return
                 }
                 guard let location else {
-                    continuation.resume(throwing: NSError(domain: "1807TailRemoteUpdater", code: 3, userInfo: [
+                    continuation.resume(throwing: NSError(domain: "TailRemoteUpdater", code: 3, userInfo: [
                         NSLocalizedDescriptionKey: "Download did not produce a file."
                     ]))
                     return
                 }
                 let dest = FileManager.default.temporaryDirectory
-                    .appendingPathComponent("1807TailRemote-download-\(UUID().uuidString).zip")
+                    .appendingPathComponent("TailRemote-download-\(UUID().uuidString).zip")
                 do {
                     try FileManager.default.moveItem(at: location, to: dest)
                     onProgress(1.0)
@@ -597,7 +597,7 @@ extension AppUpdater {
     ) throws -> (stageDir: URL, extractedApp: URL) {
         try verifySHA256(fileURL: zipURL, expectedHex: expectedHex)
         let stageDir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("1807TailRemote-Update-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("TailRemote-Update-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: stageDir, withIntermediateDirectories: true)
         do {
             let extractedApp = try extractAndVerifyApp(zipURL: zipURL, into: stageDir)
@@ -627,7 +627,7 @@ extension AppUpdater {
         CC_SHA256_Final(&digest, &ctx)
         let actual = digest.map { String(format: "%02x", $0) }.joined()
         guard actual.caseInsensitiveCompare(expectedHex) == .orderedSame else {
-            throw NSError(domain: "1807TailRemoteUpdater", code: 4, userInfo: [
+            throw NSError(domain: "TailRemoteUpdater", code: 4, userInfo: [
                 NSLocalizedDescriptionKey: "Downloaded update failed SHA-256 integrity check."
             ])
         }
@@ -640,15 +640,15 @@ extension AppUpdater {
         try unzip.run()
         unzip.waitUntilExit()
         guard unzip.terminationStatus == 0 else {
-            throw NSError(domain: "1807TailRemoteUpdater", code: 5, userInfo: [
+            throw NSError(domain: "TailRemoteUpdater", code: 5, userInfo: [
                 NSLocalizedDescriptionKey: "Could not extract update archive."
             ])
         }
 
         let items = try FileManager.default.contentsOfDirectory(at: stageDir, includingPropertiesForKeys: nil)
         guard let newApp = items.first(where: { $0.pathExtension == "app" }) else {
-            throw NSError(domain: "1807TailRemoteUpdater", code: 6, userInfo: [
-                NSLocalizedDescriptionKey: "Update archive did not contain 1807TailRemote.app."
+            throw NSError(domain: "TailRemoteUpdater", code: 6, userInfo: [
+                NSLocalizedDescriptionKey: "Update archive did not contain TailRemote.app."
             ])
         }
 
@@ -658,7 +658,7 @@ extension AppUpdater {
         try verify.run()
         verify.waitUntilExit()
         guard verify.terminationStatus == 0 else {
-            throw NSError(domain: "1807TailRemoteUpdater", code: 7, userInfo: [
+            throw NSError(domain: "TailRemoteUpdater", code: 7, userInfo: [
                 NSLocalizedDescriptionKey: "Update package failed macOS code signature verification."
             ])
         }
@@ -667,7 +667,7 @@ extension AppUpdater {
         if let currentTeam = codeSigningTeamID(for: Bundle.main.bundleURL), !currentTeam.isEmpty {
             let nextTeam = codeSigningTeamID(for: newApp)
             guard nextTeam == currentTeam else {
-                throw NSError(domain: "1807TailRemoteUpdater", code: 8, userInfo: [
+                throw NSError(domain: "TailRemoteUpdater", code: 8, userInfo: [
                     NSLocalizedDescriptionKey: "Update signature Team ID does not match the installed app."
                 ])
             }
@@ -702,8 +702,8 @@ extension AppUpdater {
         let parentDir = targetApp.deletingLastPathComponent()
         let fm = FileManager.default
         guard fm.isWritableFile(atPath: parentDir.path) && fm.isWritableFile(atPath: targetApp.path) else {
-            throw NSError(domain: "1807TailRemoteUpdater", code: 9, userInfo: [
-                NSLocalizedDescriptionKey: "Cannot update \(targetApp.lastPathComponent) in \(parentDir.path) without write permission. Move 1807TailRemote.app to ~/Applications or install the update manually."
+            throw NSError(domain: "TailRemoteUpdater", code: 9, userInfo: [
+                NSLocalizedDescriptionKey: "Cannot update \(targetApp.lastPathComponent) in \(parentDir.path) without write permission. Move TailRemote.app to ~/Applications or install the update manually."
             ])
         }
     }
@@ -732,7 +732,7 @@ extension AppUpdater {
         """
         let proc = Process()
         proc.executableURL = URL(fileURLWithPath: "/bin/sh")
-        proc.arguments = ["-c", script, "1807tailremote-updater", String(pid), newAppURL.path, targetApp.path, stageDir.path]
+        proc.arguments = ["-c", script, "tailremote-updater", String(pid), newAppURL.path, targetApp.path, stageDir.path]
         try proc.run()
     }
 }

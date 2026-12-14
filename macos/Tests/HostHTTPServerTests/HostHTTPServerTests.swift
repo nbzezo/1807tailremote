@@ -28,7 +28,7 @@ final class HostHTTPServerTests: XCTestCase {
     private let index = Data("<!doctype html><title>HTTP contract fixture</title>".utf8)
 
     override func setUp() async throws {
-        root = FileManager.default.temporaryDirectory.appendingPathComponent("1807TailRemote-contract-\(UUID())")
+        root = FileManager.default.temporaryDirectory.appendingPathComponent("TailRemote-contract-\(UUID())")
         uploads = root.appendingPathComponent("uploads")
         try FileManager.default.createDirectory(at: uploads, withIntermediateDirectories: true)
         let webRoot = root.appendingPathComponent("Web")
@@ -336,21 +336,21 @@ final class HostHTTPServerTests: XCTestCase {
     }
 
     func testLoopbackHostOriginAndFunnelSecurity() async throws {
-        await server.setRemoteURL(URL(string: "https://host.tailnet.test:7543"))
+        await server.setRemoteURL(URL(string: "https://host.tailnet.test:7443"))
         XCTAssertEqual(try request(headers: ["Tailscale-Funnel-Request": "true"]).status, 403)
         XCTAssertEqual(try request(headers: ["Host": "unknown.test"]).status, 403)
         XCTAssertEqual(try request(headers: ["Host": "unknown.test", "X-Forwarded-For": "100.64.0.9"]).status, 403)
-        XCTAssertEqual(try request(headers: ["Host": "host.tailnet.test:7543"]).status, 403)
-        let accepted = try request("/api/state", headers: ["host": "host.tailnet.test:7543", "x-forwarded-for": "100.64.0.9"])
+        XCTAssertEqual(try request(headers: ["Host": "host.tailnet.test:7443"]).status, 403)
+        let accepted = try request("/api/state", headers: ["host": "host.tailnet.test:7443", "x-forwarded-for": "100.64.0.9"])
         XCTAssertEqual(accepted.status, 200)
         XCTAssertEqual(accepted.json["clientIP"] as? String, "100.64.0.9")
         XCTAssertEqual(accepted.json["local"] as? Bool, false)
         XCTAssertEqual(try request("/api/offer", method: "POST", headers: [
-            "Host": "host.tailnet.test:7543", "X-Forwarded-For": "100.64.0.9",
-            "Origin": "https://host.tailnet.test:7543"
+            "Host": "host.tailnet.test:7443", "X-Forwarded-For": "100.64.0.9",
+            "Origin": "https://host.tailnet.test:7443"
         ]).status, 200)
         XCTAssertEqual(try request("/api/offer", method: "POST", headers: [
-            "Host": "host.tailnet.test:7543", "X-Forwarded-For": "100.64.0.9"
+            "Host": "host.tailnet.test:7443", "X-Forwarded-For": "100.64.0.9"
         ]).status, 403)
         for badOrigin in [[:], ["Origin": "http://attacker.test"]] {
             XCTAssertEqual(try request("/api/offer", method: "POST", headers: badOrigin).status, 403)

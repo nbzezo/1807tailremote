@@ -1,12 +1,12 @@
 import Foundation
 
-/// 1807TailRemote receives HTTPS signaling through a private Tailscale Serve route.
+/// TailRemote receives HTTPS signaling through a private Tailscale Serve route.
 /// The media socket is negotiated separately using the host's tailnet address.
 struct TSAccess: Sendable {
-    static let localPort: UInt16 = 17681
+    static let localPort: UInt16 = 17581
     static let localAuthority = "127.0.0.1:\(localPort)"
     static let localURL = URL(string: "http://\(localAuthority)")!
-    static let remotePort = 7543
+    static let remotePort = 7443
 
     let url: URL
     let addresses: [String]
@@ -177,7 +177,7 @@ struct TSAccess: Sendable {
     func cachedLink(from clientIP: String?) throws -> Link? {
         guard !addresses.isEmpty else { return nil }
         guard let clientIP, !addresses.contains(clientIP) else {
-            throw PlatformError("This is your own Mac. Choose another desktop from the 1807TailRemote menu.", status: 409)
+            throw PlatformError("This is your own Mac. Choose another desktop from the TailRemote menu.", status: 409)
         }
         guard let viewer = peers.first(where: { $0.TailscaleIPs?.contains(clientIP) == true }) else {
             return nil
@@ -193,7 +193,7 @@ struct TSAccess: Sendable {
                 throw AccessError("Tailscale address unavailable.")
             }
             guard let clientIP, own.TailscaleIPs?.contains(clientIP) != true else {
-                throw PlatformError("This is your own Mac. Choose another desktop from the 1807TailRemote menu.", status: 409)
+                throw PlatformError("This is your own Mac. Choose another desktop from the TailRemote menu.", status: 409)
             }
             guard let viewer = state.Peer?.values.first(where: { $0.TailscaleIPs?.contains(clientIP) == true }) else {
                 throw AccessError("Could not identify the viewing device on Tailscale.")
@@ -270,7 +270,7 @@ struct TSAccess: Sendable {
         let config = try JSONObject.decode(run(cli, ["serve", "status", "--json"]))
         let allowFunnel = config["AllowFunnel"] as? [String: Any]
         guard (allowFunnel.flatMap { JSONObject.bool($0, authority) }) != true else {
-            throw AccessError("Tailscale port \(remotePort) is public. 1807TailRemote requires a private Serve route.")
+            throw AccessError("Tailscale port \(remotePort) is public. TailRemote requires a private Serve route.")
         }
         let tcpMap = config["TCP"] as? [String: Any]
         if let tcp = tcpMap?[String(remotePort)] as? [String: Any] {

@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=1807TailRemote
+Name=TailRemote
 Comment=Zero-client remote desktop over Tailscale
-Exec=/usr/bin/1807tailremote panel
-Icon=1807tailremote
+Exec=/usr/bin/tailremote panel
+Icon=tailremote
 Terminal=false
 Categories=Network;RemoteAccess;

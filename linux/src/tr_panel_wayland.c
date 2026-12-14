@@ -518,7 +518,7 @@ static void format_theme_display_name(const char *raw, char *out, size_t cap) {
 static void build_palette(const tr_omarchy_theme_t *theme, tr_palette_t *p) {
     memset(p, 0, sizeof(*p));
 
-    /* 1807TailRemote refined dark fallback (#121316 bg, #1B1D22 surface, #F4F5F7 fg, #1D6CE0 accent, #22C55E emerald) */
+    /* TailRemote refined dark fallback (#121316 bg, #1B1D22 surface, #F4F5F7 fg, #1D6CE0 accent, #22C55E emerald) */
     tr_rgba_t bg = rgba_make(0x12 / 255.0, 0x13 / 255.0, 0x16 / 255.0, 1.0);
     tr_rgba_t fg = rgba_make(0xF4 / 255.0, 0xF5 / 255.0, 0xF7 / 255.0, 1.0);
     tr_rgba_t accent = rgba_make(0x1D / 255.0, 0x6C / 255.0, 0xE0 / 255.0, 1.0);
@@ -834,7 +834,7 @@ static void update_qr_cache(tr_panel_state_t *st) {
 }
 
 static void update_direct_url_and_qr(tr_panel_state_t *st) {
-    if (st->direct_port == 0) st->direct_port = 7544;
+    if (st->direct_port == 0) st->direct_port = 7444;
 
     if (!st->direct_enabled || !st->direct_token[0] || st->direct_addr_count == 0) {
         st->direct_url[0] = '\0';
@@ -863,12 +863,12 @@ static void update_direct_url_and_qr(tr_panel_state_t *st) {
 static bool autostart_desktop_path(char *out, size_t cap) {
     const char *xdg = getenv("XDG_CONFIG_HOME");
     if (xdg && xdg[0]) {
-        int n = snprintf(out, cap, "%s/autostart/1807tailremote.desktop", xdg);
+        int n = snprintf(out, cap, "%s/autostart/tailremote.desktop", xdg);
         return n > 0 && (size_t)n < cap;
     }
     const char *home = getenv("HOME");
     if (!home || !home[0]) return false;
-    int n = snprintf(out, cap, "%s/.config/autostart/1807tailremote.desktop", home);
+    int n = snprintf(out, cap, "%s/.config/autostart/tailremote.desktop", home);
     return n > 0 && (size_t)n < cap;
 }
 
@@ -897,8 +897,8 @@ static bool autostart_set_enabled(bool enable) {
     fprintf(fp,
             "[Desktop Entry]\n"
             "Type=Application\n"
-            "Name=1807TailRemote\n"
-            "Exec=1807tailremote up\n"
+            "Name=TailRemote\n"
+            "Exec=tailremote up\n"
             "X-GNOME-Autostart-enabled=true\n");
     fclose(fp);
     return true;
@@ -1021,7 +1021,7 @@ static bool fetch_local_status_port(uint16_t port, tr_panel_state_t *st) {
     const tr_jv_t *dn = tr_jv_get(root, "direct");
     if (tr_jv_is_obj(dn)) {
         st->direct_enabled = tr_jv_bool(tr_jv_get(dn, "enabled"), false);
-        int64_t dp = tr_jv_i64(tr_jv_get(dn, "port"), 7544);
+        int64_t dp = tr_jv_i64(tr_jv_get(dn, "port"), 7444);
         if (dp > 0 && dp <= 65535) st->direct_port = (uint16_t)dp;
         const char *dtok = tr_jv_str(tr_jv_get(dn, "token"), NULL);
         if (dtok) snprintf(st->direct_token, sizeof(st->direct_token), "%s", dtok);
@@ -1064,12 +1064,12 @@ typedef struct {
 static bool wol_cache_path(char *out, size_t cap) {
     const char *xdg = getenv("XDG_CONFIG_HOME");
     if (xdg && xdg[0]) {
-        int n = snprintf(out, cap, "%s/1807tailremote/peer-wol-cache.json", xdg);
+        int n = snprintf(out, cap, "%s/tailremote/peer-wol-cache.json", xdg);
         return n > 0 && (size_t)n < cap;
     }
     const char *home = getenv("HOME");
     if (!home || !home[0]) return false;
-    int n = snprintf(out, cap, "%s/.config/1807tailremote/peer-wol-cache.json", home);
+    int n = snprintf(out, cap, "%s/.config/tailremote/peer-wol-cache.json", home);
     return n > 0 && (size_t)n < cap;
 }
 
@@ -1405,7 +1405,7 @@ static size_t probe_peers_discover(const tr_curl_t *curl, atomic_bool *stop_flag
             continue;
         }
         const char *svc = tr_jv_str(tr_jv_get(root, "service"), "");
-        if (strcmp(svc, "1807tailremote") != 0) {
+        if (strcmp(svc, "tailremote") != 0) {
             tr_json_free(root);
             continue;
         }
@@ -1584,14 +1584,14 @@ static void populate_mock_peers(tr_panel_state_t *st) {
 
     snprintf(st->peers[0].hostname, sizeof(st->peers[0].hostname), "macbook-pro");
     snprintf(st->peers[0].dns, sizeof(st->peers[0].dns), "macbook-pro.tail9a2f.ts.net");
-    snprintf(st->peers[0].url, sizeof(st->peers[0].url), "https://macbook-pro.tail9a2f.ts.net:7543");
+    snprintf(st->peers[0].url, sizeof(st->peers[0].url), "https://macbook-pro.tail9a2f.ts.net:7443");
     st->peers[0].online = true;
     st->peers[0].is_relayed = false;
     st->peers[0].latency_ms = 11;
 
     snprintf(st->peers[1].hostname, sizeof(st->peers[1].hostname), "studio-desktop");
     snprintf(st->peers[1].dns, sizeof(st->peers[1].dns), "studio-desktop.tail9a2f.ts.net");
-    snprintf(st->peers[1].url, sizeof(st->peers[1].url), "https://studio-desktop.tail9a2f.ts.net:7543");
+    snprintf(st->peers[1].url, sizeof(st->peers[1].url), "https://studio-desktop.tail9a2f.ts.net:7443");
     snprintf(st->peers[1].relay, sizeof(st->peers[1].relay), "sjc");
     st->peers[1].online = true;
     st->peers[1].is_relayed = true;
@@ -1600,7 +1600,7 @@ static void populate_mock_peers(tr_panel_state_t *st) {
 
     snprintf(st->peers[2].hostname, sizeof(st->peers[2].hostname), "thinkpad-x1");
     snprintf(st->peers[2].dns, sizeof(st->peers[2].dns), "thinkpad-x1.tail9a2f.ts.net");
-    snprintf(st->peers[2].url, sizeof(st->peers[2].url), "https://thinkpad-x1.tail9a2f.ts.net:7543");
+    snprintf(st->peers[2].url, sizeof(st->peers[2].url), "https://thinkpad-x1.tail9a2f.ts.net:7443");
     st->peers[2].online = false;
     st->peers[2].can_wake = true;
     st->peers[2].latency_ms = -1;
@@ -1612,13 +1612,13 @@ static void refresh_live_state(tr_panel_state_t *st, uint16_t host_port, bool fu
         snprintf(st->version, sizeof(st->version), "%s", TAILREMOTE_VERSION);
     }
     if (st->direct_port == 0) {
-        st->direct_port = 7544;
+        st->direct_port = 7444;
     }
 
     st->launch_at_login = autostart_is_enabled();
 
     st->host_running = false;
-    uint16_t p1 = host_port ? host_port : 7542;
+    uint16_t p1 = host_port ? host_port : 7442;
     if (!fetch_local_status_port(p1, st) && p1 != TR_TS_DEFAULT_HTTPS_PORT) {
         (void)fetch_local_status_port(TR_TS_DEFAULT_HTTPS_PORT, st);
     }
@@ -1670,7 +1670,7 @@ static void refresh_live_state(tr_panel_state_t *st, uint16_t host_port, bool fu
 static void populate_preview_state(tr_panel_state_t *st) {
     memset(st, 0, sizeof(*st));
     snprintf(st->hostname, sizeof(st->hostname), "omarchy-workstation");
-    snprintf(st->url, sizeof(st->url), "https://omarchy-workstation.tail9a2f.ts.net:7543");
+    snprintf(st->url, sizeof(st->url), "https://omarchy-workstation.tail9a2f.ts.net:7443");
     snprintf(st->version, sizeof(st->version), "%s", TAILREMOTE_VERSION);
     st->host_running = true;
     st->active_sessions = 0;
@@ -1679,7 +1679,7 @@ static void populate_preview_state(tr_panel_state_t *st) {
 
     st->share_tab = TR_TAB_TAILSCALE;
     st->direct_enabled = false;
-    st->direct_port = 7544;
+    st->direct_port = 7444;
     snprintf(st->direct_token, sizeof(st->direct_token), "a8f3c92e1b4d7065");
     snprintf(st->direct_addrs[0], sizeof(st->direct_addrs[0]), "192.168.1.42");
     st->direct_addr_count = 1;
@@ -1690,7 +1690,7 @@ static void populate_preview_state(tr_panel_state_t *st) {
     /* Peer 0: Online direct low-latency */
     snprintf(st->peers[0].hostname, sizeof(st->peers[0].hostname), "macbook-pro");
     snprintf(st->peers[0].dns, sizeof(st->peers[0].dns), "macbook-pro.tail9a2f.ts.net");
-    snprintf(st->peers[0].url, sizeof(st->peers[0].url), "https://macbook-pro.tail9a2f.ts.net:7543");
+    snprintf(st->peers[0].url, sizeof(st->peers[0].url), "https://macbook-pro.tail9a2f.ts.net:7443");
     st->peers[0].online = true;
     st->peers[0].is_relayed = false;
     st->peers[0].latency_ms = 11;
@@ -1698,7 +1698,7 @@ static void populate_preview_state(tr_panel_state_t *st) {
     /* Peer 1: Online DERP relayed */
     snprintf(st->peers[1].hostname, sizeof(st->peers[1].hostname), "studio-desktop");
     snprintf(st->peers[1].dns, sizeof(st->peers[1].dns), "studio-desktop.tail9a2f.ts.net");
-    snprintf(st->peers[1].url, sizeof(st->peers[1].url), "https://studio-desktop.tail9a2f.ts.net:7543");
+    snprintf(st->peers[1].url, sizeof(st->peers[1].url), "https://studio-desktop.tail9a2f.ts.net:7443");
     snprintf(st->peers[1].relay, sizeof(st->peers[1].relay), "sjc");
     st->peers[1].online = true;
     st->peers[1].is_relayed = true;
@@ -1708,7 +1708,7 @@ static void populate_preview_state(tr_panel_state_t *st) {
     /* Peer 2: Offline wakeable */
     snprintf(st->peers[2].hostname, sizeof(st->peers[2].hostname), "thinkpad-x1");
     snprintf(st->peers[2].dns, sizeof(st->peers[2].dns), "thinkpad-x1.tail9a2f.ts.net");
-    snprintf(st->peers[2].url, sizeof(st->peers[2].url), "https://thinkpad-x1.tail9a2f.ts.net:7543");
+    snprintf(st->peers[2].url, sizeof(st->peers[2].url), "https://thinkpad-x1.tail9a2f.ts.net:7443");
     st->peers[2].online = false;
     st->peers[2].can_wake = true;
     st->peers[2].latency_ms = -1;
@@ -2217,7 +2217,7 @@ static void draw_text_box(const tr_gfx_t *g, cairo_t *cr, const char *text,
 }
 
 /* ============================================================================
- * Signature 1807TailRemote Vector Icons & QR Code Renderer
+ * Signature TailRemote Vector Icons & QR Code Renderer
  * ============================================================================ */
 
 static void draw_icon_close(const tr_gfx_t *g, cairo_t *cr,
@@ -2441,7 +2441,7 @@ static void draw_toggle_switch(const tr_gfx_t *g, cairo_t *cr,
     g->fill(cr);
 }
 
-/* One-corner rounded rect path for 1807TailRemote's architectural QR finder patterns */
+/* One-corner rounded rect path for TailRemote's architectural QR finder patterns */
 static void path_one_corner_rect(const tr_gfx_t *g, cairo_t *cr,
                                  double x, double y, double w, double h,
                                  int corner, double radius) {
@@ -2755,7 +2755,7 @@ static void render_panel(const tr_gfx_t *g, cairo_t *cr, int scale,
 
         if (st->direct_enabled) {
             char port_txt[16];
-            snprintf(port_txt, sizeof(port_txt), ":%u", (unsigned)(st->direct_port ? st->direct_port : 7544));
+            snprintf(port_txt, sizeof(port_txt), ":%u", (unsigned)(st->direct_port ? st->direct_port : 7444));
             double ptw = 0.0, pth = 0.0;
             measure_text(g, cr, port_txt, &f_port, 64.0, &ptw, &pth);
             double pw = ptw + 14.0;
@@ -2851,7 +2851,7 @@ static void render_panel(const tr_gfx_t *g, cairo_t *cr, int scale,
         tr_text_style_t f_empty = f_hint;
         f_empty.align = TR_PANGO_ALIGN_CENTER;
         draw_text_box(g, cr,
-                      st->peers_scanning ? "Scanning devices..." : "No 1807TailRemote devices found",
+                      st->peers_scanning ? "Scanning devices..." : "No TailRemote devices found",
                       l->peers_card.x + 16.0, l->peers_card.y + l->peers_card.h * 0.5 - 12.0,
                       l->peers_card.w - 32.0, 24.0, &f_empty, pal->fg_muted);
     } else {
@@ -3154,7 +3154,7 @@ int tr_panel_render_preview(const tr_panel_config_t *cfg) {
     }
     printf("Rendered %dx%d (%dx HiDPI) preview -> %s (theme: %s)\n",
            w * scale, h * scale, scale, cfg->render_preview_path,
-           pal.omarchy_detected ? pal.theme_name : "1807TailRemote Dark");
+           pal.omarchy_detected ? pal.theme_name : "TailRemote Dark");
     return 0;
 }
 
@@ -3399,11 +3399,11 @@ static const struct wl_buffer_listener g_buffer_listener = {
 static int create_shm_fd(size_t size) {
     int fd = -1;
 #ifdef SYS_memfd_create
-    fd = (int)syscall(SYS_memfd_create, "1807tailremote-panel", 1U /* MFD_CLOEXEC */);
+    fd = (int)syscall(SYS_memfd_create, "tailremote-panel", 1U /* MFD_CLOEXEC */);
 #endif
     if (fd < 0) {
         char name[64];
-        snprintf(name, sizeof(name), "/1807tailremote-panel-%d-%ld", (int)getpid(), (long)monotonic_ms());
+        snprintf(name, sizeof(name), "/tailremote-panel-%d-%ld", (int)getpid(), (long)monotonic_ms());
         fd = shm_open(name, O_RDWR | O_CREAT | O_EXCL, 0600);
         if (fd >= 0) {
             shm_unlink(name);
@@ -3659,8 +3659,8 @@ static void action_ai_fix(tr_wl_panel_t *p) {
                                                       : "not connected";
     char prompt[1024];
     snprintf(prompt, sizeof(prompt),
-             "Help me troubleshoot 1807TailRemote on Linux/Omarchy (host: %s). "
-             "Status: Tailscale=%s; 1807tailremote host=%s%s%s. "
+             "Help me troubleshoot TailRemote on Linux/Omarchy (host: %s). "
+             "Status: Tailscale=%s; tailremote host=%s%s%s. "
              "Please help get Tailscale (tailscale up / serve), hardware video encoding "
              "(NVENC / VA-API), and Hyprland screen capture working cleanly.",
              p->state.hostname[0] ? p->state.hostname : "linux-host",
@@ -3792,7 +3792,7 @@ static bool post_local_direct(uint16_t port, const char *json_body, tr_panel_sta
         return false;
     }
     st->direct_enabled = tr_jv_bool(tr_jv_get(root, "enabled"), false);
-    int64_t dp = tr_jv_i64(tr_jv_get(root, "port"), 7544);
+    int64_t dp = tr_jv_i64(tr_jv_get(root, "port"), 7444);
     if (dp > 0 && dp <= 65535) st->direct_port = (uint16_t)dp;
     const char *dtok = tr_jv_str(tr_jv_get(root, "token"), NULL);
     if (dtok) snprintf(st->direct_token, sizeof(st->direct_token), "%s", dtok);
@@ -3802,7 +3802,7 @@ static bool post_local_direct(uint16_t port, const char *json_body, tr_panel_sta
 
 static void action_toggle_direct(tr_wl_panel_t *p) {
     if (!p->state.host_running || p->state.host_port == 0) {
-        show_toast(p, "Start 1807TailRemote host to enable Direct Network", 2200);
+        show_toast(p, "Start TailRemote host to enable Direct Network", 2200);
         return;
     }
     bool next = !p->state.direct_enabled;
@@ -3830,7 +3830,7 @@ static void action_cycle_direct_addr(tr_wl_panel_t *p) {
 
 static void action_rotate_direct_token(tr_wl_panel_t *p) {
     if (!p->state.host_running || p->state.host_port == 0) {
-        show_toast(p, "1807TailRemote host is not running", 2000);
+        show_toast(p, "TailRemote host is not running", 2000);
         return;
     }
     if (!post_local_direct(p->state.host_port, "{\"rotate\":true}", &p->state)) {
@@ -3958,7 +3958,7 @@ static void handle_click(tr_wl_panel_t *p, tr_hit_t hit) {
         break;
     case TR_HIT_FOOTER_VERSION: {
         char msg[96];
-        snprintf(msg, sizeof(msg), "1807TailRemote v%s — Up to date",
+        snprintf(msg, sizeof(msg), "TailRemote v%s — Up to date",
                  p->state.version[0] ? p->state.version : TAILREMOTE_VERSION);
         show_toast(p, msg, 1800);
         break;
@@ -4538,7 +4538,7 @@ int tr_panel_run(const tr_panel_config_t *cfg) {
     p.wd_theme = -1;
 
     if (!tr_gfx_load(&p.gfx)) {
-        fprintf(stderr, "1807TailRemote Hub UI requires libcairo.so.2 (install cairo + pango).\n");
+        fprintf(stderr, "TailRemote Hub UI requires libcairo.so.2 (install cairo + pango).\n");
         return 1;
     }
 
@@ -4596,8 +4596,8 @@ int tr_panel_run(const tr_panel_config_t *cfg) {
 
     p.xdg_toplevel = xdg_surface_get_toplevel(p.xdg_surface);
     xdg_toplevel_add_listener(p.xdg_toplevel, &g_xdg_toplevel_listener, &p);
-    xdg_toplevel_set_title(p.xdg_toplevel, "1807TailRemote");
-    xdg_toplevel_set_app_id(p.xdg_toplevel, "1807tailremote");
+    xdg_toplevel_set_title(p.xdg_toplevel, "TailRemote");
+    xdg_toplevel_set_app_id(p.xdg_toplevel, "tailremote");
     xdg_toplevel_set_min_size(p.xdg_toplevel, TR_PANEL_MIN_W, TR_PANEL_MIN_H);
     xdg_toplevel_set_max_size(p.xdg_toplevel, TR_PANEL_MAX_W, TR_PANEL_MAX_H);
 
