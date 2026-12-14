@@ -139,7 +139,7 @@ final class SystemAudioDevice: NSObject, RTCAudioDevice {
                     self.output = nil
                 }
                 if !Task.isCancelled {
-                    Logger(subsystem: "TailRemote", category: "Audio").error("System audio capture failed: \(error.localizedDescription, privacy: .public)")
+                    Logger(subsystem: "1807TailRemote", category: "Audio").error("System audio capture failed: \(error.localizedDescription, privacy: .public)")
                 }
                 throw error
             }
@@ -227,7 +227,7 @@ final class SystemAudioDevice: NSObject, RTCAudioDevice {
 private enum AudioError: Error { case noDisplay }
 
 private final class SystemAudioOutput: NSObject, SCStreamOutput {
-    let queue = DispatchQueue(label: "tailremote.system-audio", qos: .userInitiated)
+    let queue = DispatchQueue(label: "1807tailremote.system-audio", qos: .userInitiated)
     private let receive: (CMSampleBuffer) -> Void
 
     init(receive: @escaping (CMSampleBuffer) -> Void) { self.receive = receive }

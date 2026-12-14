@@ -3,7 +3,7 @@ import Foundation
 @MainActor
 final class AppLanguage {
     static let shared = AppLanguage()
-    static let didChangeNotification = Notification.Name("TailRemoteAppLanguageDidChange")
+    static let didChangeNotification = Notification.Name("1807TailRemoteAppLanguageDidChange")
 
     var overrideCode: String? {
         didSet {

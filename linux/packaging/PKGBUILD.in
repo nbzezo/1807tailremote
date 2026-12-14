@@ -1,10 +1,10 @@
-# Maintainer: TailRemote <https://github.com/LewisOrton/tailremote>
-pkgname=tailremote-bin
+# Maintainer: 1807TailRemote <https://github.com/nbzezo/1807tailremote>
+pkgname=1807tailremote-bin
 pkgver=@VERSION@
 pkgrel=1
 pkgdesc="Pure-C11 remote desktop host for Hyprland, Omarchy & Wayland over Tailscale"
 arch=('x86_64' 'aarch64')
-url="https://github.com/LewisOrton/tailremote"
+url="https://github.com/nbzezo/1807tailremote"
 license=('AGPL-3.0-only')
 depends=('wayland' 'libpipewire' 'wl-clipboard' 'curl')
 optdepends=(
@@ -13,35 +13,35 @@ optdepends=(
     'waybar: Omarchy status bar module'
     'tailscale: zero-config Tailnet HTTPS access'
 )
-provides=('tailremote')
-conflicts=('tailremote')
-install=arch/tailremote.install
+provides=('1807tailremote')
+conflicts=('1807tailremote')
+install=arch/1807tailremote.install
 
-source_x86_64=("${pkgname}-${pkgver}-x86_64.tar.gz::${url}/releases/download/v${pkgver}/tailremote-linux-x86_64.tar.gz")
-source_aarch64=("${pkgname}-${pkgver}-aarch64.tar.gz::${url}/releases/download/v${pkgver}/tailremote-linux-aarch64.tar.gz")
+source_x86_64=("${pkgname}-${pkgver}-x86_64.tar.gz::${url}/releases/download/v${pkgver}/1807tailremote-linux-x86_64.tar.gz")
+source_aarch64=("${pkgname}-${pkgver}-aarch64.tar.gz::${url}/releases/download/v${pkgver}/1807tailremote-linux-aarch64.tar.gz")
 sha256sums_x86_64=('@SHA256_X86_64@')
 sha256sums_aarch64=('@SHA256_AARCH64@')
 
 package() {
-    install -Dm755 "${srcdir}/tailremote" "${pkgdir}/usr/bin/tailremote"
-    install -Dm644 "${srcdir}/tailremote-host.service" \
-        "${pkgdir}/usr/lib/systemd/user/tailremote-host.service"
-    install -Dm755 "${srcdir}/waybar-tailremote.sh" \
-        "${pkgdir}/usr/share/tailremote/waybar-tailremote.sh"
-    install -Dm644 "${srcdir}/tailremote.desktop" \
-        "${pkgdir}/usr/share/applications/tailremote.desktop"
+    install -Dm755 "${srcdir}/1807tailremote" "${pkgdir}/usr/bin/1807tailremote"
+    install -Dm644 "${srcdir}/1807tailremote-host.service" \
+        "${pkgdir}/usr/lib/systemd/user/1807tailremote-host.service"
+    install -Dm755 "${srcdir}/waybar-1807tailremote.sh" \
+        "${pkgdir}/usr/share/1807tailremote/waybar-1807tailremote.sh"
+    install -Dm644 "${srcdir}/1807tailremote.desktop" \
+        "${pkgdir}/usr/share/applications/1807tailremote.desktop"
     if [[ -d "${srcdir}/web" ]]; then
-        install -dm755 "${pkgdir}/usr/share/tailremote/web"
-        cp -a "${srcdir}/web/." "${pkgdir}/usr/share/tailremote/web/"
+        install -dm755 "${pkgdir}/usr/share/1807tailremote/web"
+        cp -a "${srcdir}/web/." "${pkgdir}/usr/share/1807tailremote/web/"
         if [[ -f "${srcdir}/web/icon.svg" ]]; then
             install -dm755 "${pkgdir}/usr/share/icons/hicolor/scalable/apps"
-            ln -s /usr/share/tailremote/web/icon.svg \
-                "${pkgdir}/usr/share/icons/hicolor/scalable/apps/tailremote.svg"
+            ln -s /usr/share/1807tailremote/web/icon.svg \
+                "${pkgdir}/usr/share/icons/hicolor/scalable/apps/1807tailremote.svg"
         fi
         if [[ -f "${srcdir}/web/icon-180.png" ]]; then
             install -dm755 "${pkgdir}/usr/share/icons/hicolor/180x180/apps"
-            ln -s /usr/share/tailremote/web/icon-180.png \
-                "${pkgdir}/usr/share/icons/hicolor/180x180/apps/tailremote.png"
+            ln -s /usr/share/1807tailremote/web/icon-180.png \
+                "${pkgdir}/usr/share/icons/hicolor/180x180/apps/1807tailremote.png"
         fi
     fi
     install -dm755 "${pkgdir}/usr/share/licenses/${pkgname}"

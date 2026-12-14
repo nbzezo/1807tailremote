@@ -1,12 +1,12 @@
 [Unit]
-Description=TailRemote Native Linux/Omarchy Host
-Documentation=https://github.com/LewisOrton/tailremote
+Description=1807TailRemote Native Linux/Omarchy Host
+Documentation=https://github.com/nbzezo/1807tailremote
 After=graphical-session.target pipewire.service wireplumber.service
 PartOf=graphical-session.target
 
 [Service]
 Type=simple
-ExecStart=/usr/bin/tailremote up
+ExecStart=/usr/bin/1807tailremote up
 Restart=on-failure
 RestartSec=3
 TimeoutStopSec=5

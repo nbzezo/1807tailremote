@@ -496,7 +496,7 @@ static uint32_t compute_mods_depressed(const struct tr_input *in, uint8_t hint_m
 
 static int upload_xkb_keymap(struct zwp_virtual_keyboard_v1 *vkbd) {
     const size_t size = sizeof(k_us_evdev_keymap); /* includes trailing NUL */
-    int fd = memfd_create("tailremote-xkb-keymap", MFD_CLOEXEC);
+    int fd = memfd_create("1807tailremote-xkb-keymap", MFD_CLOEXEC);
     if (fd < 0) {
         return -1;
     }

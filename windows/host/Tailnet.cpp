@@ -114,7 +114,7 @@ TailnetResult readTailnet() {
         out.error = "Tailscale DNS unavailable";
         return out;
     }
-    out.net.authority = dns + ":7443";
+    out.net.authority = dns + ":7543";
     self["TailscaleIPs"].forEachArray([&](JsonVal item) {
         auto ip = item.str();
         if (ip.empty()) return;
@@ -168,16 +168,16 @@ bool configureServe(const Tailnet& net, std::string& err, TailnetErrKind* kindOu
         return false;
     };
     if (config["AllowFunnel"][net.authority].boolean(false))
-        return failFatal("Port 7443 has public Funnel access enabled");
-    const std::string target = "http://127.0.0.1:17581";
+        return failFatal("Port 7543 has public Funnel access enabled");
+    const std::string target = "http://127.0.0.1:17681";
     if (auto webEntry = config["Web"][net.authority]; webEntry.isObject()) {
         if (webEntry["Handlers"]["/"].str("Proxy") == target) return true;
-        return failFatal("Tailscale port 7443 is already in use");
+        return failFatal("Tailscale port 7543 is already in use");
     }
-    if (config["TCP"].contains("7443")) return failFatal("Port 7443 is occupied");
+    if (config["TCP"].contains("7543")) return failFatal("Port 7543 is occupied");
     if (net.certDomains.empty())
         return failFatal("Enable MagicDNS and HTTPS Certificates in your Tailscale Admin Console (https://login.tailscale.com/admin/dns).");
     std::string ignored;
-    return tailscale(L"serve --bg --https=7443 http://127.0.0.1:17581", ignored, err, kindOut);
+    return tailscale(L"serve --bg --https=7543 http://127.0.0.1:17681", ignored, err, kindOut);
 }
 } // namespace tv

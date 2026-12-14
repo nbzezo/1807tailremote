@@ -36,7 +36,7 @@ const DICT = {
     'conn.diagNoVideo': 'ICE connected · waiting for first video frame…',
     'conn.diagDecode': 'ICE connected · {pkts} pkts received, {decoded} decoded',
     'conn.addVirtual': 'Add virtual display',
-    'conn.sameDevice': 'This is your own desktop. Choose another desktop from the TailRemote menu.',
+    'conn.sameDevice': 'This is your own desktop. Choose another desktop from the 1807TailRemote menu.',
     'conn.displayGone': 'This display is no longer connected.',
     'conn.needScreenPerm': 'Enable Screen Recording on the host to view its desktop.',
     'conn.noDisplay': 'No display connected on this device.',
@@ -97,7 +97,7 @@ const DICT = {
     'time.dayAgo': '{n}d ago',
     'wol.sentVia': 'Wake packet sent via {host}',
     'wol.failed': 'Could not wake device',
-    'panel.relayFixPrompt': 'Read https://tailremote.com/SKILL.md and diagnose why TailRemote on {host} is relayed via {path}{detail}, then help me switch to a direct P2P connection.',
+    'panel.relayFixPrompt': 'Read https://tailremote.com/SKILL.md and diagnose why 1807TailRemote on {host} is relayed via {path}{detail}, then help me switch to a direct P2P connection.',
     'mode.retina': 'Retina',
     'mode.retinaAria': 'Retina scaling',
     'mode.retinaNote': 'macOS uses 1× or 2× scaling.',
@@ -173,7 +173,7 @@ const DICT = {
     'ai.copied': '已复制 · 粘贴给 AI',
     'conn.tryH264': '改用 H.264 低码率重试',
     'conn.addVirtual': '添加虚拟显示器',
-    'conn.sameDevice': '这是你当前的本机桌面，请在 TailRemote 菜单中选择其他设备。',
+    'conn.sameDevice': '这是你当前的本机桌面，请在 1807TailRemote 菜单中选择其他设备。',
     'conn.displayGone': '该显示器已断开连接。',
     'conn.needScreenPerm': '请在主机上开启「屏幕录制」权限以查看桌面。',
     'conn.noDisplay': '该设备未连接任何显示器。',
@@ -306,7 +306,7 @@ const DICT = {
     'ai.copied': '已複製 · 貼給 AI',
     'conn.tryH264': '改用 H.264 低碼率重試',
     'conn.addVirtual': '新增虛擬顯示器',
-    'conn.sameDevice': '這是你目前的本機桌面，請從 TailRemote 選單選擇其他裝置。',
+    'conn.sameDevice': '這是你目前的本機桌面，請從 1807TailRemote 選單選擇其他裝置。',
     'conn.displayGone': '此顯示器已中斷連線。',
     'conn.needScreenPerm': '請在主機開啟「螢幕錄製」權限以檢視桌面。',
     'conn.noDisplay': '此裝置未連接任何顯示器。',
@@ -439,7 +439,7 @@ const DICT = {
     'ai.copied': 'コピー済み · AI に貼り付け',
     'conn.tryH264': 'H.264 低ビットレートで再試行',
     'conn.addVirtual': '仮想ディスプレイを追加',
-    'conn.sameDevice': 'これは自身のデスクトップです。TailRemote メニューから別のデバイスを選んでください。',
+    'conn.sameDevice': 'これは自身のデスクトップです。1807TailRemote メニューから別のデバイスを選んでください。',
     'conn.displayGone': 'このディスプレイは切断されました。',
     'conn.needScreenPerm': 'ホスト側で「画面収録」権限を許可してください。',
     'conn.noDisplay': 'このデバイスにディスプレイが接続されていません。',
@@ -572,7 +572,7 @@ const DICT = {
     'ai.copied': '복사됨 · AI에 붙여넣기',
     'conn.tryH264': 'H.264 저비트레이트로 다시 시도',
     'conn.addVirtual': '가상 디스플레이 추가',
-    'conn.sameDevice': '현재 사용 중인 데스크톱입니다. TailRemote 메뉴에서 다른 기기를 선택하세요.',
+    'conn.sameDevice': '현재 사용 중인 데스크톱입니다. 1807TailRemote 메뉴에서 다른 기기를 선택하세요.',
     'conn.displayGone': '이 디스플레이의 연결이 끊어졌습니다.',
     'conn.needScreenPerm': '호스트에서 화면 기록 권한을 허용하세요.',
     'conn.noDisplay': '이 기기에 연결된 디스플레이가 없습니다.',
@@ -705,7 +705,7 @@ const DICT = {
     'ai.copied': 'Kopiert · In KI einfügen',
     'conn.tryH264': 'H.264 (niedrige Bitrate) testen',
     'conn.addVirtual': 'Virtuellen Bildschirm hinzufügen',
-    'conn.sameDevice': 'Dies ist Ihr eigener Desktop. Wählen Sie im TailRemote-Menü ein anderes Gerät.',
+    'conn.sameDevice': 'Dies ist Ihr eigener Desktop. Wählen Sie im 1807TailRemote-Menü ein anderes Gerät.',
     'conn.displayGone': 'Dieser Bildschirm ist nicht mehr verbunden.',
     'conn.needScreenPerm': 'Aktivieren Sie die Bildschirmaufnahme auf dem Host.',
     'conn.noDisplay': 'Kein Bildschirm an diesem Gerät angeschlossen.',
@@ -838,7 +838,7 @@ const DICT = {
     'ai.copied': 'Copié · Coller dans l’IA',
     'conn.tryH264': 'Essayer H.264 (bas débit)',
     'conn.addVirtual': 'Ajouter un écran virtuel',
-    'conn.sameDevice': 'Il s’agit de votre propre bureau. Choisissez un autre appareil dans le menu TailRemote.',
+    'conn.sameDevice': 'Il s’agit de votre propre bureau. Choisissez un autre appareil dans le menu 1807TailRemote.',
     'conn.displayGone': 'Cet écran n’est plus connecté.',
     'conn.needScreenPerm': 'Activez l’enregistrement de l’écran sur l’hôte.',
     'conn.noDisplay': 'Aucun écran connecté sur cet appareil.',
@@ -971,7 +971,7 @@ const DICT = {
     'ai.copied': 'Copiado · Pegar en IA',
     'conn.tryH264': 'Probar H.264 (baja tasa)',
     'conn.addVirtual': 'Añadir pantalla virtual',
-    'conn.sameDevice': 'Este es tu propio escritorio. Elige otro equipo en el menú de TailRemote.',
+    'conn.sameDevice': 'Este es tu propio escritorio. Elige otro equipo en el menú de 1807TailRemote.',
     'conn.displayGone': 'Esta pantalla ya no está conectada.',
     'conn.needScreenPerm': 'Activa la grabación de pantalla en el host.',
     'conn.noDisplay': 'No hay ninguna pantalla conectada en este dispositivo.',
@@ -1104,7 +1104,7 @@ const DICT = {
     'ai.copied': 'Copiado · Colar na IA',
     'conn.tryH264': 'Tentar H.264 (baixa taxa)',
     'conn.addVirtual': 'Adicionar tela virtual',
-    'conn.sameDevice': 'Este é o seu próprio computador. Escolha outro no menu do TailRemote.',
+    'conn.sameDevice': 'Este é o seu próprio computador. Escolha outro no menu do 1807TailRemote.',
     'conn.displayGone': 'Esta tela não está mais conectada.',
     'conn.needScreenPerm': 'Ative a Gravação de Tela no host para ver a área de trabalho.',
     'conn.noDisplay': 'Nenhuma tela conectada neste dispositivo.',
@@ -1439,7 +1439,7 @@ export function initLanguage() {
 
 export function localizeError(raw, code, status) {
   if (code === 'vdd-not-installed') {
-    return 'Virtual Display Driver is not installed. Click Add Virtual Display in the TailRemote panel on Windows to install it in one click.';
+    return 'Virtual Display Driver is not installed. Click Add Virtual Display in the 1807TailRemote panel on Windows to install it in one click.';
   }
   if (code === 'reverse-control') {
     return 'Another device is already controlling this host.';

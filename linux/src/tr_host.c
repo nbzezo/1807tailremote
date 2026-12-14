@@ -719,7 +719,7 @@ static bool refresh_tailscale_state(tr_host_t *host, bool force_query) {
                 if (!was_ready) {
                     char note[384];
                     snprintf(note, sizeof(note), "Listening at %s", fresh.url);
-                    tr_omarchy_notify("TailRemote ready", note);
+                    tr_omarchy_notify("1807TailRemote ready", note);
                 }
                 return false;
             }
@@ -1186,7 +1186,7 @@ static char *build_status_json(tr_host_t *host, const tailhttp_req_t *req, bool 
 
     if (local && !host->cfg.direct_mode) {
         bool dn_enabled = (host->direct_http != NULL);
-        uint16_t dn_port = dn_enabled ? host->direct_port : 7444;
+        uint16_t dn_port = dn_enabled ? host->direct_port : 7544;
         tr_jb_kv_obj_begin(&jb, "direct");
         tr_jb_kv_bool(&jb, "enabled", dn_enabled);
         tr_jb_kv_uint(&jb, "port", dn_port);
@@ -1350,7 +1350,7 @@ static bool is_desktop_peer_os(const char *os) {
 static void handle_offer(tr_host_t *host, tailhttp_conn_t *conn, const tailhttp_req_t *req,
                          bool is_direct_req, uint64_t offer_direct_gen) {
     if (!is_direct_req && !host->cfg.allow_local_offer && is_local_request(host, req, is_direct_req)) {
-        tailhttp_send_error(conn, 403, "Open TailRemote from another tailnet device", NULL, false);
+        tailhttp_send_error(conn, 403, "Open 1807TailRemote from another tailnet device", NULL, false);
         return;
     }
     tr_jv_t *body = tr_json_parse(req->body ? req->body : "", req->body_len);
@@ -2530,7 +2530,7 @@ static void handle_direct_control(tr_host_t *host, tailhttp_conn_t *conn, const 
             tailhttp_config_t dcfg;
             memset(&dcfg, 0, sizeof(dcfg));
             dcfg.bind_addr = "0.0.0.0";
-            dcfg.port = 7444;
+            dcfg.port = 7544;
             dcfg.on_request = host_on_direct_request;
             dcfg.is_streaming = host_is_streaming;
             dcfg.userdata = host;
@@ -2565,7 +2565,7 @@ static void handle_direct_control(tr_host_t *host, tailhttp_conn_t *conn, const 
     bool enabled = host->cfg.direct_mode || (host->direct_http != NULL);
     uint16_t port = host->cfg.direct_mode
                         ? (host->http ? tailhttp_port(host->http) : host->cfg.port)
-                        : (host->direct_http ? host->direct_port : 7444);
+                        : (host->direct_http ? host->direct_port : 7544);
     char tok[65];
     snprintf(tok, sizeof(tok), "%s", host->direct_token);
     pthread_mutex_unlock(&host->mu);
@@ -2580,7 +2580,7 @@ static void handle_direct_control(tr_host_t *host, tailhttp_conn_t *conn, const 
     }
 
     if (!ok) {
-        tailhttp_send_error(conn, 500, "Failed to bind Direct Network port 7444.", NULL, false);
+        tailhttp_send_error(conn, 500, "Failed to bind Direct Network port 7544.", NULL, false);
         return;
     }
 
@@ -2648,7 +2648,7 @@ static void host_handle_request(tr_host_t *host, tailhttp_conn_t *conn,
         strcmp(req->method, "PUT") == 0 || strcmp(req->method, "PATCH") == 0) {
         const char *origin = tailhttp_header(req, "Origin");
         if (!tailhttp_origin_matches(origin, expected_origin)) {
-            tailhttp_send_error(conn, 403, "Open this action from TailRemote.", NULL, false);
+            tailhttp_send_error(conn, 403, "Open this action from 1807TailRemote.", NULL, false);
             return;
         }
     }
@@ -2733,7 +2733,7 @@ static void host_handle_request(tr_host_t *host, tailhttp_conn_t *conn,
         tr_jb_t jb;
         tr_jb_init(&jb, 256);
         tr_jb_obj_begin(&jb);
-        tr_jb_kv_str(&jb, "service", "tailremote");
+        tr_jb_kv_str(&jb, "service", "1807tailremote");
         tr_jb_kv_str(&jb, "name", hostname);
         tr_jb_kv_str(&jb, "deviceType", host->device_type ? host->device_type : "desktop");
         tr_jb_kv_str(&jb, "language", "en");
@@ -2931,7 +2931,7 @@ tr_host_t *tr_host_create(const tr_host_config_t *cfg) {
 
     host->cfg = *cfg;
     if (host->cfg.https_port == 0) host->cfg.https_port = TR_TS_DEFAULT_HTTPS_PORT;
-    if (host->cfg.port == 0) host->cfg.port = 7442;
+    if (host->cfg.port == 0) host->cfg.port = 7542;
 
     if (cfg->web_dir && cfg->web_dir[0]) {
         snprintf(host->web_dir, sizeof(host->web_dir), "%s", cfg->web_dir);
@@ -3030,7 +3030,7 @@ int tr_host_start(tr_host_t *host) {
 
     char note[384];
     snprintf(note, sizeof(note), "Listening at %s", host->url);
-    tr_omarchy_notify("TailRemote ready", note);
+    tr_omarchy_notify("1807TailRemote ready", note);
     return 0;
 }
 

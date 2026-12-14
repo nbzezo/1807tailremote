@@ -396,7 +396,7 @@ final class HubViewModel {
                         self.directError = self.host.directError
                     }
                 } catch {
-                    NSLog("TailRemote Direct Network: %@", error.localizedDescription)
+                    NSLog("1807TailRemote Direct Network: %@", error.localizedDescription)
                     self.directError = error.localizedDescription
                 }
             }
@@ -409,7 +409,7 @@ final class HubViewModel {
             do {
                 _ = try await self.host.updateDirect(rotateToken: true)
             } catch {
-                NSLog("TailRemote Direct Network: %@", error.localizedDescription)
+                NSLog("1807TailRemote Direct Network: %@", error.localizedDescription)
             }
             self.refreshLocal()
         }
@@ -490,7 +490,7 @@ final class HubViewModel {
                 if enabled { try SMAppService.mainApp.register() }
                 else { try await SMAppService.mainApp.unregister() }
             } catch {
-                NSLog("TailRemote login item: %@", error.localizedDescription)
+                NSLog("1807TailRemote login item: %@", error.localizedDescription)
             }
             self.refreshLocal()
         }
@@ -502,7 +502,7 @@ final class HubViewModel {
             do {
                 try PrivilegedDaemonService.setEnabled(enabled)
             } catch {
-                NSLog("TailRemote daemon: %@", error.localizedDescription)
+                NSLog("1807TailRemote daemon: %@", error.localizedDescription)
             }
             self.refreshLocal()
         }
@@ -584,7 +584,7 @@ final class HubViewModel {
                 }
             } catch {
                 let raw = error.localizedDescription
-                let key = (raw.contains("no online TailRemote peer") || raw.contains("Not on "))
+                let key = (raw.contains("no online 1807TailRemote peer") || raw.contains("Not on "))
                     ? "devices.wakeNoRelay"
                     : "devices.wakeFailed"
                 let msg = AppLanguage.shared.t(key)

@@ -120,7 +120,7 @@ static void resolve_user_dir(const char *env_override, const char *subdir, char 
         mkdir(out, 0755);
         return;
     }
-    snprintf(out, cap, "/tmp/tailremote-%s-%u", subdir, (unsigned)getuid());
+    snprintf(out, cap, "/tmp/1807tailremote-%s-%u", subdir, (unsigned)getuid());
     mkdir(out, 0700);
 }
 
@@ -264,7 +264,7 @@ static bool tree_is_active_or_recent(const char *path, time_t now, time_t max_ag
     struct dirent *ent;
     while ((ent = readdir(d)) != NULL) {
         if (strcmp(ent->d_name, ".") == 0 || strcmp(ent->d_name, "..") == 0) continue;
-        if (strncmp(ent->d_name, ".tailremote.part.", 17) == 0 ||
+        if (strncmp(ent->d_name, ".1807tailremote.part.", sizeof(".1807tailremote.part.") - 1) == 0 ||
             strstr(ent->d_name, ".part") != NULL) {
             active = true;
             break;
@@ -306,8 +306,8 @@ static void ensure_drops_staging_dir(char *out, size_t cap) {
         char cache_dir[PATH_MAX];
         char tr_dir[PATH_MAX];
         int n1 = snprintf(cache_dir, sizeof(cache_dir), "%s/.cache", home);
-        int n2 = snprintf(tr_dir, sizeof(tr_dir), "%s/.cache/tailremote", home);
-        int n3 = snprintf(out, cap, "%s/.cache/tailremote/drops", home);
+        int n2 = snprintf(tr_dir, sizeof(tr_dir), "%s/.cache/1807tailremote", home);
+        int n3 = snprintf(out, cap, "%s/.cache/1807tailremote/drops", home);
         if (n1 > 0 && (size_t)n1 < sizeof(cache_dir) &&
             n2 > 0 && (size_t)n2 < sizeof(tr_dir) &&
             n3 > 0 && (size_t)n3 < cap) {
@@ -318,7 +318,7 @@ static void ensure_drops_staging_dir(char *out, size_t cap) {
             }
         }
     }
-    snprintf(out, cap, "/tmp/tailremote-clipboard-%u", (unsigned)getuid());
+    snprintf(out, cap, "/tmp/1807tailremote-clipboard-%u", (unsigned)getuid());
     (void)mkdir(out, 0700);
 }
 
@@ -457,7 +457,7 @@ static int open_temp_upload_file(const char *dir, char *out_temp_path, size_t ou
         char rand_hex[25];
         if (!random_hex(rand_hex, 12)) return -1;
         char tmp[PATH_MAX];
-        int n = snprintf(tmp, sizeof(tmp), "%s/.tailremote.part.%s.tmp", dir, rand_hex);
+        int n = snprintf(tmp, sizeof(tmp), "%s/.1807tailremote.part.%s.tmp", dir, rand_hex);
         if (n <= 0 || (size_t)n >= sizeof(tmp) || (size_t)n >= out_cap) return -1;
 
         int flags = O_CREAT | O_EXCL | O_WRONLY | O_CLOEXEC;

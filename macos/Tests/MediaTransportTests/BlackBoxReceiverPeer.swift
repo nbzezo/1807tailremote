@@ -628,7 +628,7 @@ struct ReceiverInboundStats {
     var audioCodecMime: String = ""
 }
 
-/// Independent black-box WebRTC receiver peer modeled after TailRemote's browser viewer:
+/// Independent black-box WebRTC receiver peer modeled after 1807TailRemote's browser viewer:
 /// recvonly video (+ optional recvonly audio) + reliable ordered "input" DataChannel.
 final class BlackBoxReceiverPeer: NSObject, RTCPeerConnectionDelegate, RTCDataChannelDelegate {
     static let sharedAudioDevice = SilentReceiverAudioDevice()

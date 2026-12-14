@@ -193,7 +193,7 @@ void registerCommonRoutes(http::Server& srv, bool isDirect, const bool& test,
             }
         }
         auto doc = MutJsonDoc::object();
-        doc.root().set("service", "tailremote")
+        doc.root().set("service", "1807tailremote")
                   .set("name", deviceName())
                   .set("deviceType", deviceType())
                   .set("viewing", viewing);
@@ -550,7 +550,7 @@ void registerCommonRoutes(http::Server& srv, bool isDirect, const bool& test,
                 }
             } else {
                 auto outDoc = MutJsonDoc::object();
-                outDoc.root().set("error", "Virtual Display Driver is not installed. Click Add Virtual Display in the TailRemote panel on Windows to install it in one click.")
+                outDoc.root().set("error", "Virtual Display Driver is not installed. Click Add Virtual Display in the 1807TailRemote panel on Windows to install it in one click.")
                              .set("code", "vdd-not-installed");
                 return reply(res, outDoc, 412);
             }

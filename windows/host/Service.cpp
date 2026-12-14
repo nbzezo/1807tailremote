@@ -12,13 +12,13 @@
 
 namespace tv {
 namespace {
-constexpr wchar_t kServiceName[] = L"TailRemote";
-constexpr wchar_t kServiceDisplay[] = L"TailRemote Remote Unlock Service";
-constexpr wchar_t kServiceDesc[] = L"Allows TailRemote to stream and unlock the Windows lock screen and UAC prompts.";
+constexpr wchar_t kServiceName[] = L"1807TailRemote";
+constexpr wchar_t kServiceDisplay[] = L"1807TailRemote Remote Unlock Service";
+constexpr wchar_t kServiceDesc[] = L"Allows 1807TailRemote to stream and unlock the Windows lock screen and UAC prompts.";
 constexpr wchar_t kServiceDeps[] = L"Tcpip\0";
 static_assert(sizeof(kServiceDeps) == 7 * sizeof(wchar_t));
-constexpr wchar_t kStopEventName[] = L"Global\\TailRemote.ServiceStop";
-constexpr wchar_t kServiceDiagKey[] = L"SOFTWARE\\TailRemote\\ServiceDiag";
+constexpr wchar_t kStopEventName[] = L"Global\\1807TailRemote.ServiceStop";
+constexpr wchar_t kServiceDiagKey[] = L"SOFTWARE\\1807TailRemote\\ServiceDiag";
 
 struct ScHandle {
     SC_HANDLE h = nullptr;
@@ -93,7 +93,7 @@ HANDLE launchHostInSession(DWORD sessionId) {
         return nullptr;
 
     std::wstring dir = executableDirectory();
-    std::wstring cmd = L"\"" + fs::join(dir, L"TailRemote.exe") + L"\" --host";
+    std::wstring cmd = L"\"" + fs::join(dir, L"1807TailRemote.exe") + L"\" --host";
     wchar_t desktop[] = L"winsta0\\default";
     STARTUPINFOW si{};
     si.cb = sizeof(si);
@@ -110,10 +110,10 @@ HANDLE launchHostInSession(DWORD sessionId) {
 void logChildExit(DWORD pid, DWORD sessionId, bool hasExitCode, DWORD exitCode, DWORD queryErr) {
     wchar_t buf[256]{};
     if (hasExitCode) {
-        swprintf_s(buf, L"TailRemote host child (pid=%lu, session=%lu) exited unexpectedly with code 0x%08lX (%lu)",
+        swprintf_s(buf, L"1807TailRemote host child (pid=%lu, session=%lu) exited unexpectedly with code 0x%08lX (%lu)",
                    pid, sessionId, exitCode, exitCode);
     } else {
-        swprintf_s(buf, L"TailRemote host child (pid=%lu, session=%lu) exited unexpectedly (GetExitCodeProcess failed: %lu)",
+        swprintf_s(buf, L"1807TailRemote host child (pid=%lu, session=%lu) exited unexpectedly (GetExitCodeProcess failed: %lu)",
                    pid, sessionId, queryErr);
     }
     std::wstring dbg = std::wstring(buf) + L"\n";
@@ -166,7 +166,7 @@ VOID WINAPI serviceMain(DWORD, LPWSTR*) {
     }
 
     reportStatus(SERVICE_RUNNING);
-    ensureFirewallRules(fs::join(executableDirectory(), L"TailRemote.exe"));
+    ensureFirewallRules(fs::join(executableDirectory(), L"1807TailRemote.exe"));
 
     HANDLE child = nullptr;
     DWORD childSession = 0xFFFFFFFF;
@@ -202,7 +202,7 @@ VOID WINAPI serviceMain(DWORD, LPWSTR*) {
 }
 
 void stopUserHost() {
-    if (HWND existing = FindWindowW(L"TailRemoteHost", nullptr)) {
+    if (HWND existing = FindWindowW(L"1807TailRemoteHost", nullptr)) {
         PostMessageW(existing, WM_CLOSE, 0, 0);
         for (int i = 0; i < 30 && IsWindow(existing); ++i) Sleep(100);
     }
@@ -285,10 +285,10 @@ bool serviceManaged() {
 
 int installService() {
     stopUserHost();
-    ensureFirewallRules(fs::join(executableDirectory(), L"TailRemote.exe"));
+    ensureFirewallRules(fs::join(executableDirectory(), L"1807TailRemote.exe"));
     ScHandle scm{OpenSCManagerW(nullptr, nullptr, SC_MANAGER_CONNECT | SC_MANAGER_CREATE_SERVICE)};
     if (!scm) return 1;
-    std::wstring binPath = L"\"" + fs::join(executableDirectory(), L"TailRemote.exe") + L"\" --service";
+    std::wstring binPath = L"\"" + fs::join(executableDirectory(), L"1807TailRemote.exe") + L"\" --service";
     ScHandle svc{OpenServiceW(scm, kServiceName, SERVICE_ALL_ACCESS)};
     if (!svc) {
         svc.h = CreateServiceW(

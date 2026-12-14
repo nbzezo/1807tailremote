@@ -286,12 +286,12 @@ int tr_omarchy_notify(const char *title, const char *body) {
         if (body && body[0] != '\0') {
             snprintf(body_buf, sizeof(body_buf), "%s", body);
             char *argv[] = {
-                "notify-send", "-a", "TailRemote", "--", title_buf, body_buf, NULL
+                "notify-send", "-a", "1807TailRemote", "--", title_buf, body_buf, NULL
             };
             execvp(argv[0], argv);
         } else {
             char *argv[] = {
-                "notify-send", "-a", "TailRemote", "--", title_buf, NULL
+                "notify-send", "-a", "1807TailRemote", "--", title_buf, NULL
             };
             execvp(argv[0], argv);
         }
@@ -703,7 +703,7 @@ void tr_sleep_inhibit_set(tr_sleep_inhibit_t *inh, bool active) {
         char *argv[] = {
             "systemd-inhibit",
             "--what=idle:sleep",
-            "--who=TailRemote",
+            "--who=1807TailRemote",
             "--why=Active remote desktop session",
             "--mode=block",
             "cat",

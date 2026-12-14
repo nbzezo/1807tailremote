@@ -68,10 +68,10 @@ bool isHostNotRunningError(DWORD err) {
 
 HttpResult localApi(const wchar_t* method, const wchar_t* path, const std::string& body = {}, int receiveTimeoutMs = 3000) {
     HttpResult res;
-    Internet http{WinHttpOpen(L"TailRemote", WINHTTP_ACCESS_TYPE_NO_PROXY, nullptr, nullptr, 0)};
+    Internet http{WinHttpOpen(L"1807TailRemote", WINHTTP_ACCESS_TYPE_NO_PROXY, nullptr, nullptr, 0)};
     if (!http) { res.winHttpError = GetLastError(); return res; }
     WinHttpSetTimeouts(http, 1500, 1500, 2000, receiveTimeoutMs);
-    Internet conn{WinHttpConnect(http, L"127.0.0.1", 17581, 0)};
+    Internet conn{WinHttpConnect(http, L"127.0.0.1", 17681, 0)};
     if (!conn) { res.winHttpError = GetLastError(); return res; }
     Internet req{WinHttpOpenRequest(conn, method, path, nullptr, WINHTTP_NO_REFERER,
                                     WINHTTP_DEFAULT_ACCEPT_TYPES, 0)};
@@ -79,8 +79,8 @@ HttpResult localApi(const wchar_t* method, const wchar_t* path, const std::strin
     DWORD redirects = WINHTTP_OPTION_REDIRECT_POLICY_NEVER;
     WinHttpSetOption(req, WINHTTP_OPTION_REDIRECT_POLICY, &redirects, sizeof(redirects));
     const wchar_t* headers = body.empty()
-        ? L"Origin: http://127.0.0.1:17581\r\n"
-        : L"Origin: http://127.0.0.1:17581\r\nContent-Type: application/json\r\n";
+        ? L"Origin: http://127.0.0.1:17681\r\n"
+        : L"Origin: http://127.0.0.1:17681\r\nContent-Type: application/json\r\n";
     if (!WinHttpSendRequest(req, headers, -1,
                             body.empty() ? nullptr : const_cast<char*>(body.data()),
                             DWORD(body.size()), DWORD(body.size()), 0) ||
@@ -132,7 +132,7 @@ PeerDiscovery discoverPeerLines() {
             route += std::to_string(*peer.latencyMs) + "ms";
         }
         if (!route.empty()) meta += ", " + route;
-        out.lines.push_back(name + " (" + meta + "): https://" + peer.dns + ":7443");
+        out.lines.push_back(name + " (" + meta + "): https://" + peer.dns + ":7543");
     }
     return out;
 }
@@ -212,7 +212,7 @@ int emitStatus(const JsonDoc& statusDoc, bool includePeers) {
     std::fprintf(stdout, "Device:   %s\n", status.str("name", "This PC").c_str());
     if (!version.empty()) {
         if (!availableVersion.empty() && availableVersion != version) {
-            std::fprintf(stdout, "Version:  %s (%s available; run `tailremote update`)\n",
+            std::fprintf(stdout, "Version:  %s (%s available; run `1807tailremote update`)\n",
                          version.c_str(), availableVersion.c_str());
         } else {
             std::fprintf(stdout, "Version:  %s\n", version.c_str());
@@ -405,23 +405,23 @@ int emitStatus(const JsonDoc& statusDoc, bool includePeers) {
 
 void printHelp() {
     std::fputs(
-        "TailRemote - Remote desktop over Tailscale\n"
+        "1807TailRemote - Remote desktop over Tailscale\n"
         "\n"
         "Usage:\n"
-        "  tailremote                         Open the TailRemote desktop window\n"
-        "  tailremote start [--headless]      Launch host in background and wait until ready\n"
-        "  tailremote stop                    Stop the running TailRemote host\n"
-        "  tailremote status                  Show host status, URL, displays, and online peers\n"
-        "  tailremote url                     Print this device's HTTPS remote desktop URL\n"
-        "  tailremote update                  Check for updates and install if available\n"
-        "  tailremote direct on [--port N]    Enable Direct Network (LAN / VPN) listener\n"
-        "  tailremote direct off              Disable Direct Network listener\n"
-        "  tailremote direct rotate-token     Generate a new Direct Network passcode\n"
-        "  tailremote display add [--width W] [--height H] [--hidpi]\n"
+        "  1807tailremote                         Open the 1807TailRemote desktop window\n"
+        "  1807tailremote start [--headless]      Launch host in background and wait until ready\n"
+        "  1807tailremote stop                    Stop the running 1807TailRemote host\n"
+        "  1807tailremote status                  Show host status, URL, displays, and online peers\n"
+        "  1807tailremote url                     Print this device's HTTPS remote desktop URL\n"
+        "  1807tailremote update                  Check for updates and install if available\n"
+        "  1807tailremote direct on [--port N]    Enable Direct Network (LAN / VPN) listener\n"
+        "  1807tailremote direct off              Disable Direct Network listener\n"
+        "  1807tailremote direct rotate-token     Generate a new Direct Network passcode\n"
+        "  1807tailremote display add [--width W] [--height H] [--hidpi]\n"
         "                                     Create or resize the virtual display\n"
-        "  tailremote display remove          Remove the virtual display\n"
-        "  tailremote wake <peer|mac>         Send Wake-on-LAN packet to an offline peer or MAC\n"
-        "  tailremote --help                  Show this help message\n"
+        "  1807tailremote display remove          Remove the virtual display\n"
+        "  1807tailremote wake <peer|mac>         Send Wake-on-LAN packet to an offline peer or MAC\n"
+        "  1807tailremote --help                  Show this help message\n"
         "\n"
         "Troubleshooting & agent guide: https://tailremote.com/SKILL.md\n",
         stdout);
@@ -430,7 +430,7 @@ void printHelp() {
 
 bool launchAppDetached(const wchar_t* arg) {
     auto dir = executableDirectory();
-    auto exe = fs::join(dir, L"TailRemote.exe");
+    auto exe = fs::join(dir, L"1807TailRemote.exe");
     if (!fs::exists(exe)) return false;
     std::wstring cmd = L"\"" + exe + L"\"";
     if (arg && *arg) {
@@ -456,8 +456,8 @@ bool launchTrayDetached() {
 }
 
 void ensureTrayRunning() {
-    if (FindWindowW(L"TailRemoteHost", nullptr)) return;
-    if (HANDLE m = OpenMutexW(SYNCHRONIZE, FALSE, L"Local\\TailRemote.Tray")) {
+    if (FindWindowW(L"1807TailRemoteHost", nullptr)) return;
+    if (HANDLE m = OpenMutexW(SYNCHRONIZE, FALSE, L"Local\\1807TailRemote.Tray")) {
         CloseHandle(m);
         return;
     }
@@ -467,9 +467,9 @@ void ensureTrayRunning() {
 bool startWindowsServiceIfStopped(std::string& errOut) {
     SC_HANDLE scm = OpenSCManagerW(nullptr, nullptr, SC_MANAGER_CONNECT);
     if (!scm) return false;
-    SC_HANDLE svc = OpenServiceW(scm, L"TailRemote", SERVICE_QUERY_STATUS | SERVICE_START);
+    SC_HANDLE svc = OpenServiceW(scm, L"1807TailRemote", SERVICE_QUERY_STATUS | SERVICE_START);
     bool canStart = (svc != nullptr);
-    if (!svc) svc = OpenServiceW(scm, L"TailRemote", SERVICE_QUERY_STATUS);
+    if (!svc) svc = OpenServiceW(scm, L"1807TailRemote", SERVICE_QUERY_STATUS);
     if (!svc) {
         CloseServiceHandle(scm);
         return false;
@@ -493,7 +493,7 @@ bool startWindowsServiceIfStopped(std::string& errOut) {
         sei.fMask = SEE_MASK_NOCLOSEPROCESS;
         sei.lpVerb = L"runas";
         sei.lpFile = L"sc.exe";
-        sei.lpParameters = L"start TailRemote";
+        sei.lpParameters = L"start 1807TailRemote";
         sei.nShow = SW_HIDE;
         if (ShellExecuteExW(&sei)) {
             if (sei.hProcess) {
@@ -504,8 +504,8 @@ bool startWindowsServiceIfStopped(std::string& errOut) {
         } else {
             DWORD e = GetLastError();
             errOut = (e == ERROR_CANCELLED)
-                ? "Administrator approval was cancelled while starting the TailRemote service."
-                : "Could not start the TailRemote service (administrator privileges required).";
+                ? "Administrator approval was cancelled while starting the 1807TailRemote service."
+                : "Could not start the 1807TailRemote service (administrator privileges required).";
         }
     }
     if (started) {
@@ -529,9 +529,9 @@ int runStart() {
         return emitStatus(*status, false);
     }
 
-    auto exe = fs::join(executableDirectory(), L"TailRemote.exe");
+    auto exe = fs::join(executableDirectory(), L"1807TailRemote.exe");
     if (!fs::exists(exe)) {
-        return fail("Could not locate TailRemote.exe");
+        return fail("Could not locate 1807TailRemote.exe");
     }
     if (serviceInstalled()) {
         std::string svcErr;
@@ -539,7 +539,7 @@ int runStart() {
         if (!svcErr.empty()) return fail(svcErr);
     }
     if (!launchTrayDetached()) {
-        return fail("Could not launch TailRemote.exe");
+        return fail("Could not launch 1807TailRemote.exe");
     }
 
     std::optional<JsonDoc> lastStatus;
@@ -552,15 +552,15 @@ int runStart() {
         Sleep(250);
     }
     if (lastStatus) return emitStatus(*lastStatus, false);
-    return fail("Timed out waiting for TailRemote host on 127.0.0.1:17581.");
+    return fail("Timed out waiting for 1807TailRemote host on 127.0.0.1:17681.");
 }
 
 bool stopWindowsServiceIfRunning(bool& attempted, std::string& errOut) {
     SC_HANDLE scm = OpenSCManagerW(nullptr, nullptr, SC_MANAGER_CONNECT);
     if (!scm) return false;
-    SC_HANDLE svc = OpenServiceW(scm, L"TailRemote", SERVICE_QUERY_STATUS | SERVICE_STOP);
+    SC_HANDLE svc = OpenServiceW(scm, L"1807TailRemote", SERVICE_QUERY_STATUS | SERVICE_STOP);
     bool canStop = (svc != nullptr);
-    if (!svc) svc = OpenServiceW(scm, L"TailRemote", SERVICE_QUERY_STATUS);
+    if (!svc) svc = OpenServiceW(scm, L"1807TailRemote", SERVICE_QUERY_STATUS);
     if (!svc) {
         CloseServiceHandle(scm);
         return false;
@@ -589,7 +589,7 @@ bool stopWindowsServiceIfRunning(bool& attempted, std::string& errOut) {
         sei.fMask = SEE_MASK_NOCLOSEPROCESS;
         sei.lpVerb = L"runas";
         sei.lpFile = scExe.c_str();
-        sei.lpParameters = L"stop TailRemote";
+        sei.lpParameters = L"stop 1807TailRemote";
         sei.nShow = SW_HIDE;
         if (ShellExecuteExW(&sei)) {
             if (sei.hProcess) {
@@ -598,7 +598,7 @@ bool stopWindowsServiceIfRunning(bool& attempted, std::string& errOut) {
             }
             stopRequested = true;
         } else {
-            errOut = "TailRemote is running as a Windows service. Run from an elevated terminal or approve UAC to stop it.";
+            errOut = "1807TailRemote is running as a Windows service. Run from an elevated terminal or approve UAC to stop it.";
         }
     }
     bool stopped = false;
@@ -613,7 +613,7 @@ bool stopWindowsServiceIfRunning(bool& attempted, std::string& errOut) {
             Sleep(200);
         }
         if (!stopped && errOut.empty())
-            errOut = "Timed out waiting for TailRemote Windows service to stop.";
+            errOut = "Timed out waiting for 1807TailRemote Windows service to stop.";
     }
     CloseServiceHandle(svc);
     CloseServiceHandle(scm);
@@ -629,7 +629,7 @@ int runStop() {
     } else if (serviceAttempted && !serviceErr.empty()) {
         return fail(serviceErr);
     }
-    if (HWND wnd = FindWindowW(L"TailRemoteHost", nullptr)) {
+    if (HWND wnd = FindWindowW(L"1807TailRemoteHost", nullptr)) {
         DWORD pid = 0;
         GetWindowThreadProcessId(wnd, &pid);
         HANDLE proc = pid ? OpenProcess(SYNCHRONIZE, FALSE, pid) : nullptr;
@@ -642,7 +642,7 @@ int runStop() {
         }
         stopped = 1;
     }
-    std::fputs(stopped > 0 ? "Stopped TailRemote.\n" : "TailRemote is not running.\n", stdout);
+    std::fputs(stopped > 0 ? "Stopped 1807TailRemote.\n" : "1807TailRemote is not running.\n", stdout);
     std::fflush(stdout);
     return 0;
 }
@@ -650,7 +650,7 @@ int runStop() {
 int runUrl() {
     auto status = fetchStatus();
     if (!status) {
-        return fail("TailRemote is not running. Run `tailremote start` first.");
+        return fail("1807TailRemote is not running. Run `1807tailremote start` first.");
     }
     auto url = status->root().str("url");
     if (url.empty()) {
@@ -677,7 +677,7 @@ int runStatus() {
                 std::fprintf(stderr, "  - %s\n", line.c_str());
             }
         }
-        std::fputs("\nAction required:\n  - TailRemote is not running. Run `tailremote start`.\n", stderr);
+        std::fputs("\nAction required:\n  - 1807TailRemote is not running. Run `1807tailremote start`.\n", stderr);
         std::fflush(stderr);
         return 1;
     }
@@ -688,11 +688,11 @@ int runUpdate() {
     auto checkRes = localApi(L"POST", L"/api/update/check", R"({"manual":true})", 15000);
     if (checkRes.status == 0) {
         if (isHostNotRunningError(checkRes.winHttpError)) {
-            return fail("TailRemote is not running. Run `tailremote start` first.");
+            return fail("1807TailRemote is not running. Run `1807tailremote start` first.");
         }
         return fail(checkRes.winHttpError == ERROR_WINHTTP_TIMEOUT
-                        ? "Timed out waiting for TailRemote host to check for updates."
-                        : ("Could not communicate with TailRemote host (WinHTTP error " +
+                        ? "Timed out waiting for 1807TailRemote host to check for updates."
+                        : ("Could not communicate with 1807TailRemote host (WinHTTP error " +
                            std::to_string(checkRes.winHttpError) + ")."));
     }
     auto checkDoc = JsonDoc::parse(checkRes.body);
@@ -723,11 +723,11 @@ int runUpdate() {
     auto installRes = localApi(L"POST", L"/api/update/install", {}, 15000);
     if (installRes.status == 0) {
         if (isHostNotRunningError(installRes.winHttpError)) {
-            return fail("TailRemote is not running. Run `tailremote start` first.");
+            return fail("1807TailRemote is not running. Run `1807tailremote start` first.");
         }
         return fail(installRes.winHttpError == ERROR_WINHTTP_TIMEOUT
-                        ? "Timed out waiting for TailRemote host to start update."
-                        : ("Could not communicate with TailRemote host (WinHTTP error " +
+                        ? "Timed out waiting for 1807TailRemote host to start update."
+                        : ("Could not communicate with 1807TailRemote host (WinHTTP error " +
                            std::to_string(installRes.winHttpError) + ")."));
     }
     auto installDoc = JsonDoc::parse(installRes.body);
@@ -759,7 +759,7 @@ std::optional<int> intFlag(const std::string& name, const std::vector<std::strin
 
 int runDirect(const std::vector<std::string>& args) {
     if (args.size() < 3) {
-        return fail("Usage: tailremote direct on [--port N] | off | rotate-token");
+        return fail("Usage: 1807tailremote direct on [--port N] | off | rotate-token");
     }
     const std::string& action = args[2];
     auto payloadDoc = MutJsonDoc::object();
@@ -787,15 +787,15 @@ int runDirect(const std::vector<std::string>& args) {
     if (res.status == 0) {
         if (!isHostNotRunningError(res.winHttpError)) {
             return fail(res.winHttpError == ERROR_WINHTTP_TIMEOUT
-                            ? "Timed out waiting for TailRemote host to update Direct Network settings."
-                            : ("Could not communicate with TailRemote host (WinHTTP error " +
+                            ? "Timed out waiting for 1807TailRemote host to update Direct Network settings."
+                            : ("Could not communicate with 1807TailRemote host (WinHTTP error " +
                                std::to_string(res.winHttpError) + ")."));
         }
         DirectConfig cfg = loadDirectConfig();
         if (setEnabled) cfg.enabled = *setEnabled;
         if (setPort) {
             if (!isValidDirectPort(*setPort))
-                return fail("Direct port must be between 1024 and 65535 (excluding 7443 and 17581).");
+                return fail("Direct port must be between 1024 and 65535 (excluding 7543 and 17681).");
             cfg.port = static_cast<uint16_t>(*setPort);
         }
         if (rotateToken || (cfg.enabled && cfg.token.empty())) {
@@ -807,7 +807,7 @@ int runDirect(const std::vector<std::string>& args) {
         if (!saveDirectConfig(cfg, &saveErr)) {
             return fail(saveErr.empty() ? "Could not save Direct Network settings." : saveErr);
         }
-        std::fprintf(stdout, "Direct:   %s (port %d; starts on next `tailremote start`)\n",
+        std::fprintf(stdout, "Direct:   %s (port %d; starts on next `1807tailremote start`)\n",
                      cfg.enabled ? "enabled" : "disabled", cfg.port);
         if (cfg.enabled && !cfg.token.empty()) {
             auto ifaces = listDirectInterfaces();
@@ -842,13 +842,13 @@ int runDirect(const std::vector<std::string>& args) {
 }
 int runDisplay(const std::vector<std::string>& args) {
     if (args.size() < 3) {
-        return fail("Usage: tailremote display <add|remove> [--width W] [--height H] [--hidpi]");
+        return fail("Usage: 1807tailremote display <add|remove> [--width W] [--height H] [--hidpi]");
     }
     const auto& action = args[2];
     if (action == "remove") {
         auto res = localApi(L"DELETE", L"/api/displays/virtual", {}, 15000);
         if (res.status == 0) {
-            return fail("TailRemote is not running. Run `tailremote start` first.");
+            return fail("1807TailRemote is not running. Run `1807tailremote start` first.");
         }
         auto parsed = JsonDoc::parse(res.body);
         if (res.status != 200) {
@@ -883,7 +883,7 @@ int runDisplay(const std::vector<std::string>& args) {
     payloadDoc.root().set("width", width).set("height", height).set("hiDPI", hiDPI);
     auto res = localApi(L"POST", L"/api/displays", payloadDoc.dump(), 15000);
     if (res.status == 0) {
-        return fail("TailRemote is not running. Run `tailremote start` first.");
+        return fail("1807TailRemote is not running. Run `1807tailremote start` first.");
     }
     auto parsed = JsonDoc::parse(res.body);
     if (res.status != 200 || !parsed.isObject()) {
@@ -906,7 +906,7 @@ int runWake(const std::vector<std::string>& args) {
             if (i + 1 >= args.size()) return fail("Missing IPv4 address after --broadcast.");
             broadcastOverride = args[++i];
         } else if (arg == "--help" || arg == "-h") {
-            std::fputs("Usage: tailremote wake <peer|mac> [--broadcast <ip>]\n", stdout);
+            std::fputs("Usage: 1807tailremote wake <peer|mac> [--broadcast <ip>]\n", stdout);
             std::fflush(stdout);
             return 0;
         } else if (!arg.empty() && arg[0] == '-') {
@@ -918,7 +918,7 @@ int runWake(const std::vector<std::string>& args) {
         }
     }
     if (target.empty()) {
-        return fail("Usage: tailremote wake <peer|mac> [--broadcast <ip>]");
+        return fail("Usage: 1807tailremote wake <peer|mac> [--broadcast <ip>]");
     }
     if (!broadcastOverride.empty() && !wol::isValidBroadcastIPv4(broadcastOverride)) {
         return fail("Invalid broadcast IPv4 address: " + broadcastOverride);
@@ -938,7 +938,7 @@ int runWake(const std::vector<std::string>& args) {
             return 0;
         }
         return fail("No cached MAC address found for '" + target +
-                    "'. Run `tailremote status` while the peer is online first, or pass a MAC address (XX:XX:XX:XX:XX:XX).");
+                    "'. Run `1807tailremote status` while the peer is online first, or pass a MAC address (XX:XX:XX:XX:XX:XX).");
     }
 
     std::vector<TailnetPeer> onlinePeers;

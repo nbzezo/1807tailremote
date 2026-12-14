@@ -193,7 +193,7 @@ bool serve(bool test, std::atomic_bool& quitting, void* fixtureWindow, const cha
            const HostTestOptions* options, std::string* errOut) {
     if (!test) options = nullptr;
     const bool physicalModes = !test || testOutput;
-    int port = options ? options->port : (test ? 17582 : 17581);
+    int port = options ? options->port : (test ? 17682 : 17681);
     std::string localHost = "127.0.0.1:" + std::to_string(port);
     auto web = options && !options->webDirOverride.empty() ? options->webDirOverride : fs::join(executableDirectory(), L"Web");
     if (!fs::exists(fs::join(web, L"index.html"))) {
@@ -447,7 +447,7 @@ bool serve(bool test, std::atomic_bool& quitting, void* fixtureWindow, const cha
 
             if (r.path == "/api/auth" && r.method == "POST") {
                 if (!originMatches(r.get_header_value("Origin"), origin)) {
-                    replyError(res, "Open this action from TailRemote.", 403);
+                    replyError(res, "Open this action from 1807TailRemote.", 403);
                     return http::Server::HandlerResponse::Handled;
                 }
                 if (!checkBodyLimit(r, res)) {
@@ -468,7 +468,7 @@ bool serve(bool test, std::atomic_bool& quitting, void* fixtureWindow, const cha
                 }
                 if (r.method != "GET" && r.method != "HEAD") {
                     if (!originMatches(r.get_header_value("Origin"), origin)) {
-                        replyError(res, "Open this action from TailRemote.", 403);
+                        replyError(res, "Open this action from 1807TailRemote.", 403);
                         return http::Server::HandlerResponse::Handled;
                     }
                     if (!checkBodyLimit(r, res)) {
@@ -590,7 +590,7 @@ bool serve(bool test, std::atomic_bool& quitting, void* fixtureWindow, const cha
                    .set("name", p.name)
                    .set("dns", p.dns)
                    .set("os", p.os)
-                   .set("url", p.url.empty() ? (p.dns.empty() ? std::string() : ("https://" + p.dns + ":7443")) : p.url)
+                   .set("url", p.url.empty() ? (p.dns.empty() ? std::string() : ("https://" + p.dns + ":7543")) : p.url)
                    .set("deviceType", p.deviceType.empty() ? "laptop" : p.deviceType)
                    .set("available", p.available)
                    .set("canWake", !p.lan.empty())
@@ -690,10 +690,10 @@ bool serve(bool test, std::atomic_bool& quitting, void* fixtureWindow, const cha
                 next.enabled = body.boolean("enabled");
             if (auto pv = body["port"]; !pv.isNull()) {
                 if (!pv.isInt())
-                    return replyError(res, "Direct port must be between 1024 and 65535 (excluding 7443 and 17581).", 400);
+                    return replyError(res, "Direct port must be between 1024 and 65535 (excluding 7543 and 17681).", 400);
                 int p = pv.i32();
                 if (!isValidDirectPort(p))
-                    return replyError(res, "Direct port must be between 1024 and 65535 (excluding 7443 and 17581).", 400);
+                    return replyError(res, "Direct port must be between 1024 and 65535 (excluding 7543 and 17681).", 400);
                 next.port = static_cast<uint16_t>(p);
             }
             if (body.boolean("rotateToken", false) || (next.enabled && next.token.empty())) {
@@ -725,7 +725,7 @@ bool serve(bool test, std::atomic_bool& quitting, void* fixtureWindow, const cha
     if (port == 0) port = server.bind_to_any_port("127.0.0.1");
     else if (!server.bind_to_port("127.0.0.1", port)) port = -1;
     if (port <= 0) {
-        if (errOut) *errOut = "TailRemote port is already in use";
+        if (errOut) *errOut = "1807TailRemote port is already in use";
         return false;
     }
     localHost = "127.0.0.1:" + std::to_string(port);

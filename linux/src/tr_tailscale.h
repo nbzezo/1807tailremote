@@ -9,7 +9,7 @@ extern "C" {
 #endif
 
 #define TR_TS_MAX_PEERS 64
-#define TR_TS_DEFAULT_HTTPS_PORT 7443
+#define TR_TS_DEFAULT_HTTPS_PORT 7543
 
 typedef struct {
     char id[128];
@@ -33,8 +33,8 @@ typedef struct {
     char dns[256];          /* MagicDNS name without trailing dot */
     char ipv4[64];          /* Primary Tailscale IPv4 (100.x.y.z) */
     char ipv6[64];          /* Primary Tailscale IPv6 (fd7a:...) */
-    char authority[280];    /* "<dns>:7443" */
-    char url[300];          /* "https://<dns>:7443" */
+    char authority[280];    /* "<dns>:7543" */
+    char url[300];          /* "https://<dns>:7543" */
     char error[256];
     tr_ts_peer_t peers[TR_TS_MAX_PEERS];
     size_t peer_count;

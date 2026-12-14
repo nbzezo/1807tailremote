@@ -64,7 +64,7 @@ final class MainWindowController: NSObject {
                 self?.fitWindowHeight(to: desiredHeight)
             }
             let win = HubWindow(contentViewController: controller)
-            win.title = "TailRemote"
+            win.title = "1807TailRemote"
             win.titleVisibility = .hidden
             win.titlebarAppearsTransparent = true
             win.titlebarSeparatorStyle = .none
@@ -165,7 +165,7 @@ final class MainWindowController: NSObject {
         peerTimer?.invalidate()
         peerTimer = nil
         let closingWindow = notification.object as? NSWindow ?? window
-        // Hide Dock icon again once closed so TailRemote stays quietly in the menu bar.
+        // Hide Dock icon again once closed so 1807TailRemote stays quietly in the menu bar.
         DispatchQueue.main.async {
             let hasVisibleMainWindow = NSApp.windows.contains {
                 $0 !== closingWindow && $0.isVisible && $0.canBecomeMain && !($0 is NSPanel)

@@ -6,6 +6,8 @@
 
 # TailRemote
 
+> **This fork builds as `1807TailRemote`** so it can be installed side by side with upstream TailRemote: its own app name, bundle ID (`com.reddawn.1807tailremote`), Windows service/registry/install folder, Linux package (`1807tailremote`), CLI (`1807tailremote`), and ports (Tailscale Serve `7543`, Direct Network `7544`, local API `17681` on macOS/Windows and `7542` on Linux). Its updater reads `latest.json` from this repository's GitHub Releases. The rest of this README describes upstream TailRemote.
+
 **0.5 MB native remote desktop (macOS · Windows · Omarchy), ultra-low-latency, butter smooth, built on Tailscale.**
 
 **[Website](https://tailremote.com)** &nbsp;·&nbsp; **[Docs](https://tailremote.com/docs)** &nbsp;·&nbsp; **[SKILL.md](SKILL.md)** &nbsp;·&nbsp; **[Support](https://buymeacoffee.com/lewisorton)**

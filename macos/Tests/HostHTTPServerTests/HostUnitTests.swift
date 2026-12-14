@@ -786,8 +786,8 @@ final class TSAccessTests: XCTestCase {
     func testAITroubleshootPromptFormatAndRedaction() {
         let zhPrompt = AITroubleshoot.buildPrompt(
             context: "Direct Network",
-            error: "bind failed for http://192.168.1.2:7444/?token=secret123&foo=bar",
-            status: "token=anotherSecret port=7444",
+            error: "bind failed for http://192.168.1.2:7544/?token=secret123&foo=bar",
+            status: "token=anotherSecret port=7544",
             langCode: "zh-Hans",
             platform: "macOS 15.4.0 (arm64)",
             version: "1.2.3"
@@ -796,7 +796,7 @@ final class TSAccessTests: XCTestCase {
         XCTAssertTrue(zhPrompt.contains("平台: macOS 15.4.0 (arm64)"))
         XCTAssertTrue(zhPrompt.contains("版本: 1.2.3"))
         XCTAssertTrue(zhPrompt.contains("token=<redacted>&foo=bar"))
-        XCTAssertTrue(zhPrompt.contains("token=<redacted> port=7444"))
+        XCTAssertTrue(zhPrompt.contains("token=<redacted> port=7544"))
         XCTAssertFalse(zhPrompt.contains("secret123"))
         XCTAssertFalse(zhPrompt.contains("anotherSecret"))
 
@@ -894,7 +894,7 @@ final class TSAccessTests: XCTestCase {
 
     func testConnectWithGraceRecoversSilentlyOnSingleTransientFailureWhileConnected() async throws {
         let expected = TSAccess(
-            url: URL(string: "https://mac.tail12345.ts.net:7443")!,
+            url: URL(string: "https://mac.tail12345.ts.net:7543")!,
             addresses: ["100.64.0.1"],
             peers: []
         )
@@ -1476,7 +1476,7 @@ final class WakeOnLANTests: XCTestCase {
             name: "Mac Studio",
             available: true,
             deviceType: "desktop",
-            url: URL(string: "https://mac-studio.tailnet.ts.net:7443"),
+            url: URL(string: "https://mac-studio.tailnet.ts.net:7543"),
             lan: [lan]
         )
         WakeOnLAN.cacheOnlinePeers([peer], to: url)
@@ -1499,7 +1499,7 @@ final class WakeOnLANTests: XCTestCase {
             id: "node-mini",
             name: "Mac mini",
             available: true,
-            url: URL(string: "https://mac-mini.tailnet.ts.net:7443"),
+            url: URL(string: "https://mac-mini.tailnet.ts.net:7543"),
             lan: [LANInterface(name: "en0", mac: "CC:11:22:33:44:55", ip: "192.168.1.20", broadcast: "192.168.1.255", subnet: "192.168.1.0/24")]
         )
 
@@ -1540,7 +1540,7 @@ final class WakeOnLANTests: XCTestCase {
             }
         )
         XCTAssertNil(sentLocal)
-        XCTAssertEqual(relayTargetURL?.absoluteString, "https://mac-mini.tailnet.ts.net:7443")
+        XCTAssertEqual(relayTargetURL?.absoluteString, "https://mac-mini.tailnet.ts.net:7543")
         XCTAssertEqual(relayRes, WakeResult(mac: "12:34:56:78:9A:BC", via: "Mac mini", relayed: true))
 
         // 3. Different subnet with no relay peer -> throws 409
@@ -1572,7 +1572,7 @@ final class WakeOnLANTests: XCTestCase {
             direct: true,
             directToken: "tok",
             clientIP: "192.168.1.50",
-            hostHeader: "192.168.1.10:7444"
+            hostHeader: "192.168.1.10:7544"
         )
         let directResp = await host.handle(directReq)
         XCTAssertEqual(directResp.status, 403)
@@ -1585,7 +1585,7 @@ final class WakeOnLANTests: XCTestCase {
             direct: false,
             directToken: nil,
             clientIP: nil,
-            hostHeader: "127.0.0.1:17581"
+            hostHeader: "127.0.0.1:17681"
         )
         let badMacResp = await host.handle(badMacReq)
         XCTAssertEqual(badMacResp.status, 400)
@@ -1598,7 +1598,7 @@ final class WakeOnLANTests: XCTestCase {
             direct: false,
             directToken: nil,
             clientIP: nil,
-            hostHeader: "127.0.0.1:17581"
+            hostHeader: "127.0.0.1:17681"
         )
         let badBcastResp = await host.handle(badBcastReq)
         XCTAssertEqual(badBcastResp.status, 400)
@@ -1612,7 +1612,7 @@ final class WakeOnLANTests: XCTestCase {
             direct: false,
             directToken: nil,
             clientIP: "100.64.0.2",
-            hostHeader: "host.ts.net:7443"
+            hostHeader: "host.ts.net:7543"
         )
         let publicIPResp = await host.handle(publicIPReq)
         XCTAssertEqual(publicIPResp.status, 400)
@@ -1700,7 +1700,7 @@ final class WakeOnLANTests: XCTestCase {
 // MARK: - ViewerBrowserSelectionTests
 
 final class ViewerBrowserSelectionTests: XCTestCase {
-    private let viewerURL = URL(string: "https://peer.tailnet.ts.net:7443")!
+    private let viewerURL = URL(string: "https://peer.tailnet.ts.net:7543")!
     private let chromeURL = URL(fileURLWithPath: "/Applications/Google Chrome.app")
     private let chromeBetaURL = URL(fileURLWithPath: "/Applications/Google Chrome Beta.app")
     private let edgeURL = URL(fileURLWithPath: "/Applications/Microsoft Edge.app")
@@ -1781,7 +1781,7 @@ final class DropTargetTests: XCTestCase {
     @MainActor
     func testValidateFolderDestinationRequiresLiveProbeAndRejectsUnprobedHomeTraversalAndSymlinks() throws {
         let fm = FileManager.default
-        let root = fm.temporaryDirectory.appendingPathComponent("tailremote-drop-test-\(UUID().uuidString)", isDirectory: true)
+        let root = fm.temporaryDirectory.appendingPathComponent("1807tailremote-drop-test-\(UUID().uuidString)", isDirectory: true)
         defer { try? fm.removeItem(at: root) }
 
         let projectsDir = root.appendingPathComponent("Projects", isDirectory: true)
@@ -1837,7 +1837,7 @@ final class DropTargetTests: XCTestCase {
     @MainActor
     func testCreateUploadFileToProbedFolderWritesIntoExactDirectory() throws {
         let fm = FileManager.default
-        let targetDir = fm.temporaryDirectory.appendingPathComponent("tailremote-folder-upload-\(UUID().uuidString)", isDirectory: true)
+        let targetDir = fm.temporaryDirectory.appendingPathComponent("1807tailremote-folder-upload-\(UUID().uuidString)", isDirectory: true)
         defer { try? fm.removeItem(at: targetDir) }
         try fm.createDirectory(at: targetDir, withIntermediateDirectories: true)
 
@@ -1876,7 +1876,7 @@ final class DropTargetTests: XCTestCase {
             direct: false,
             directToken: nil,
             clientIP: nil,
-            hostHeader: "127.0.0.1:17581",
+            hostHeader: "127.0.0.1:17681",
             query: ["x": "0.5"]
         )
         let badGetResp = await host.handle(badGet)
@@ -1891,7 +1891,7 @@ final class DropTargetTests: XCTestCase {
             direct: false,
             directToken: nil,
             clientIP: nil,
-            hostHeader: "127.0.0.1:17581",
+            hostHeader: "127.0.0.1:17681",
             query: ["x": "nan", "y": "0.5"]
         )
         let nanGetResp = await host.handle(nanGet)
@@ -1906,7 +1906,7 @@ final class DropTargetTests: XCTestCase {
             direct: false,
             directToken: nil,
             clientIP: nil,
-            hostHeader: "127.0.0.1:17581",
+            hostHeader: "127.0.0.1:17681",
             query: ["x": "0.5", "y": "0.5"]
         )
         let okGetResp = await host.handle(okGet)
@@ -1926,7 +1926,7 @@ final class DropTargetTests: XCTestCase {
             direct: false,
             directToken: nil,
             clientIP: nil,
-            hostHeader: "127.0.0.1:17581"
+            hostHeader: "127.0.0.1:17681"
         )
         let okPostResp = await host.handle(okPost)
         XCTAssertEqual(okPostResp.status, 200)

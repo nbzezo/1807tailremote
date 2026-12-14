@@ -55,7 +55,7 @@ struct H264HighLevel {
 
 final class MediaCapture: NSObject, SCStreamOutput, SCStreamDelegate {
     private let transport: any MediaTransportSession
-    private let queue = DispatchQueue(label: "TailRemote.capture", qos: .userInteractive)
+    private let queue = DispatchQueue(label: "1807TailRemote.capture", qos: .userInteractive)
     @MainActor private(set) var stream: SCStream?
     @MainActor private var config: SCStreamConfiguration?
     private var nativePixelSize = (width: 2, height: 2)

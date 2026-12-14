@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [string]$ExePath = (Join-Path $env:LOCALAPPDATA 'TailRemoteBuild\build-x64\Release\TailRemote.exe'),
+    [string]$ExePath = (Join-Path $env:LOCALAPPDATA '1807TailRemoteBuild\build-x64\Release\1807TailRemote.exe'),
     [int]$Seed = 133742,
     [int]$FuzzActions = 220,
     [int]$LeakCycles = 20,
@@ -10,7 +10,7 @@ param(
 $ErrorActionPreference = 'Stop'
 
 if (-not (Test-Path -LiteralPath $ExePath)) {
-    throw "Release TailRemote.exe not found at: $ExePath"
+    throw "Release 1807TailRemote.exe not found at: $ExePath"
 }
 $ExePath = (Resolve-Path -LiteralPath $ExePath).Path
 
@@ -426,7 +426,7 @@ public sealed class MockHostServer : IDisposable {
     public MockHostServer() {
         LaunchAtLogin = false;
         DirectEnabled = false;
-        DirectPort = 7444;
+        DirectPort = 7544;
         Online = true;
         FailPeers = false;
         PeerCount = 2;
@@ -506,7 +506,7 @@ public sealed class MockHostServer : IDisposable {
                 lock (_lock) {
                     RequestCount++;
                     if (method == "GET" && path == "/api/status") {
-                        string urlVal = Online ? "https://smoke-pc.example.test:7443" : "";
+                        string urlVal = Online ? "https://smoke-pc.example.test:7543" : "";
                         string tok = "tok" + RotateCount;
                         string addrs = "[{\"label\":\"LAN (192.168.1.50)\",\"url\":\"http://192.168.1.50:" + DirectPort +
                             "\",\"shareUrl\":\"http://192.168.1.50:" + DirectPort + "/?token=" + tok + "\"}]";
@@ -529,11 +529,11 @@ public sealed class MockHostServer : IDisposable {
                             for (int i = 0; i < PeerCount; i++) {
                                 if (i > 0) sb.Append(',');
                                 if (i == 0) {
-                                    sb.Append("{\"name\":\"Studio Mac\",\"dns\":\"studio.example.test\",\"url\":\"https://studio.example.test:7443\",\"latencyMs\":4,\"networkPath\":\"direct\",\"deviceType\":\"laptop\",\"available\":true}");
+                                    sb.Append("{\"name\":\"Studio Mac\",\"dns\":\"studio.example.test\",\"url\":\"https://studio.example.test:7543\",\"latencyMs\":4,\"networkPath\":\"direct\",\"deviceType\":\"laptop\",\"available\":true}");
                                 } else {
                                     sb.Append("{\"name\":\"Desktop ").Append(i).Append("\",\"dns\":\"desktop").Append(i)
                                       .Append(".example.test\",\"url\":\"https://desktop").Append(i)
-                                      .Append(".example.test:7443\",\"latencyMs\":").Append(8 + i)
+                                      .Append(".example.test:7543\",\"latencyMs\":").Append(8 + i)
                                       .Append(",\"networkPath\":\"direct\",\"deviceType\":\"desktop\",\"available\":true}");
                                 }
                             }
@@ -634,11 +634,11 @@ function Start-IsolatedPanel {
     $proc = [System.Diagnostics.Process]::Start($psi)
     if (-not $proc) { throw "Failed to launch $ExePath --panel" }
     try {
-        $hwnd = Wait-Until -Label 'TailRemote.NativePanel window' -TimeoutMs 5000 -Condition {
+        $hwnd = Wait-Until -Label '1807TailRemote.NativePanel window' -TimeoutMs 5000 -Condition {
             if ($proc.HasExited) {
-                throw "TailRemote.exe exited prematurely during startup (exit code 0x$($proc.ExitCode.ToString('X8')))"
+                throw "1807TailRemote.exe exited prematurely during startup (exit code 0x$($proc.ExitCode.ToString('X8')))"
             }
-            $h = [WinGuiHarness]::FindWindowForPid($proc.Id, 'TailRemote.NativePanel')
+            $h = [WinGuiHarness]::FindWindowForPid($proc.Id, '1807TailRemote.NativePanel')
             if ($h -ne [IntPtr]::Zero -and [WinGuiHarness]::IsWindowVisible($h)) { return $h }
             return $null
         }
@@ -667,12 +667,12 @@ function Close-IsolatedPanel {
         if (-not $proc.WaitForExit(4000)) {
             $proc.Kill()
             $proc.WaitForExit(2000) | Out-Null
-            throw "TailRemote.exe did not exit cleanly within 4s"
+            throw "1807TailRemote.exe did not exit cleanly within 4s"
         }
     }
     $code = $proc.ExitCode
     if ($code -ne 0) {
-        throw "TailRemote.exe exited with non-zero code: $code (0x$($code.ToString('X8')))"
+        throw "1807TailRemote.exe exited with non-zero code: $code (0x$($code.ToString('X8')))"
     }
 }
 
@@ -693,11 +693,11 @@ try {
         throw "Expected 0 child HWNDs in single-surface D2D panel, got $childCount"
     }
     if (-not [WinGuiHarness]::IsPerMonitorV2($hwnd)) {
-        throw "Expected PerMonitorV2 DPI awareness on TailRemote.NativePanel"
+        throw "Expected PerMonitorV2 DPI awareness on 1807TailRemote.NativePanel"
     }
     $rootAid = $uia.GetRootAutomationId($hwnd)
-    if ($rootAid -ne 'TailRemotePanel') {
-        throw "Expected UIA root AutomationId 'TailRemotePanel', got '$rootAid'"
+    if ($rootAid -ne '1807TailRemotePanel') {
+        throw "Expected UIA root AutomationId '1807TailRemotePanel', got '$rootAid'"
     }
 
     $snap = Wait-Until -Label 'UIA controls ready' -TimeoutMs 5000 -Condition {
@@ -757,7 +757,7 @@ try {
     $dupPsi.EnvironmentVariables['TAILREMOTE_PANEL_PORT'] = "$($server.Port)"
     $dupProc = [System.Diagnostics.Process]::Start($dupPsi)
     if (-not $dupProc) {
-        throw "Failed to launch duplicate TailRemote.exe --panel"
+        throw "Failed to launch duplicate 1807TailRemote.exe --panel"
     }
     try {
         if (-not $dupProc.WaitForExit(3000)) {
@@ -787,15 +787,15 @@ try {
     $openClosePopover = {
         param([int]$TargetPid, [IntPtr]$PanelHwnd)
         [void]$uia.Invoke($PanelHwnd, 'DirPortPill')
-        $pop = Wait-Until -Label 'TailRemote.PortPopover open' -TimeoutMs 2500 -Condition {
-            $p = [WinGuiHarness]::FindWindowForPid($TargetPid, 'TailRemote.PortPopover')
+        $pop = Wait-Until -Label '1807TailRemote.PortPopover open' -TimeoutMs 2500 -Condition {
+            $p = [WinGuiHarness]::FindWindowForPid($TargetPid, '1807TailRemote.PortPopover')
             if ($p -ne [IntPtr]::Zero -and [WinGuiHarness]::IsWindowVisible($p)) { return $p }
             return $null
         }
         [void][WinGuiHarness]::PingWindow($pop, 2000)
         [void][WinGuiHarness]::PostMessageW($pop, [WinGuiHarness]::WM_CLOSE, [IntPtr]::Zero, [IntPtr]::Zero)
-        Wait-Until -Label 'TailRemote.PortPopover close' -TimeoutMs 2500 -Condition {
-            return [WinGuiHarness]::FindWindowForPid($TargetPid, 'TailRemote.PortPopover') -eq [IntPtr]::Zero
+        Wait-Until -Label '1807TailRemote.PortPopover close' -TimeoutMs 2500 -Condition {
+            return [WinGuiHarness]::FindWindowForPid($TargetPid, '1807TailRemote.PortPopover') -eq [IntPtr]::Zero
         } | Out-Null
     }
 
@@ -906,7 +906,7 @@ try {
                 $s = $uia.Snapshot($hwnd)
                 if ($s.ContainsKey('DirPortPill') -and $s['DirPortPill'].Enabled) {
                     [void]$uia.Invoke($hwnd, 'DirPortPill')
-                    $pop = [WinGuiHarness]::FindWindowForPid($proc.Id, 'TailRemote.PortPopover')
+                    $pop = [WinGuiHarness]::FindWindowForPid($proc.Id, '1807TailRemote.PortPopover')
                     if ($pop -ne [IntPtr]::Zero) {
                         [void][WinGuiHarness]::PostMessageW($pop, [WinGuiHarness]::WM_CLOSE, [IntPtr]::Zero, [IntPtr]::Zero)
                     }
@@ -958,7 +958,7 @@ try {
             $reopenCount++
         }
         if (($i % 25) -eq 0) {
-            $pop = [WinGuiHarness]::FindWindowForPid($activeSession.Proc.Id, 'TailRemote.PortPopover')
+            $pop = [WinGuiHarness]::FindWindowForPid($activeSession.Proc.Id, '1807TailRemote.PortPopover')
             if ($pop -ne [IntPtr]::Zero) {
                 [void][WinGuiHarness]::PostMessageW($pop, [WinGuiHarness]::WM_CLOSE, [IntPtr]::Zero, [IntPtr]::Zero)
             }
@@ -968,7 +968,7 @@ try {
         }
     }
 
-    $pop = [WinGuiHarness]::FindWindowForPid($activeSession.Proc.Id, 'TailRemote.PortPopover')
+    $pop = [WinGuiHarness]::FindWindowForPid($activeSession.Proc.Id, '1807TailRemote.PortPopover')
     if ($pop -ne [IntPtr]::Zero) {
         [void][WinGuiHarness]::PostMessageW($pop, [WinGuiHarness]::WM_CLOSE, [IntPtr]::Zero, [IntPtr]::Zero)
     }
