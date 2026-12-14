@@ -70,6 +70,8 @@ const DICT = {
     'panel.scale': 'Scale',
     'panel.fit': 'Fit',
     'panel.actual': '1:1',
+    'panel.autoFit': 'Auto-fit resolution',
+    'panel.autoFitTitle': 'Switch the host monitor to the resolution that best fills this window. The original resolution returns when you disconnect.',
     'panel.openNewTab': 'Open in new tab',
     'panel.openNamedNewTab': 'Open {name} in new tab',
     'panel.removeVirtual': 'Remove virtual display',
@@ -1493,6 +1495,8 @@ const LANGUAGE_DICT = {
 
 const DIAG_DICT = {
   'zh-Hans': {
+    'panel.autoFit': '自动适配分辨率',
+    'panel.autoFitTitle': '将主机显示器切换为最能填满此窗口的分辨率。断开连接后恢复原分辨率。',
     'toolbar.keyboard': '键盘',
     'conn.diagIce': 'ICE {state} · 正在等待对等连接…',
     'conn.diagNoVideo': 'ICE 已连接 · 正在等待第一帧画面…',
@@ -1503,6 +1507,8 @@ const DIAG_DICT = {
     'transfer.networkError': '上传时发生网络错误。',
   },
   'zh-Hant': {
+    'panel.autoFit': '自動適配解析度',
+    'panel.autoFitTitle': '將主機顯示器切換為最能填滿此視窗的解析度。中斷連線後恢復原解析度。',
     'toolbar.keyboard': '鍵盤',
     'conn.diagIce': 'ICE {state} · 正在等待對等連線…',
     'conn.diagNoVideo': 'ICE 已連線 · 正在等待第一幀畫面…',
@@ -1513,6 +1519,8 @@ const DIAG_DICT = {
     'transfer.networkError': '上傳時發生網路錯誤。',
   },
   ja: {
+    'panel.autoFit': '解像度を自動調整',
+    'panel.autoFitTitle': 'ホストのモニターを、このウィンドウを最も埋める解像度に切り替えます。切断すると元の解像度に戻ります。',
     'toolbar.keyboard': 'キーボード',
     'conn.diagIce': 'ICE {state} · ピア接続を待機中…',
     'conn.diagNoVideo': 'ICE 接続済み · 最初の映像フレームを待機中…',
@@ -1523,6 +1531,8 @@ const DIAG_DICT = {
     'transfer.networkError': 'アップロード中にネットワークエラーが発生しました。',
   },
   ko: {
+    'panel.autoFit': '해상도 자동 맞춤',
+    'panel.autoFitTitle': '호스트 모니터를 이 창을 가장 잘 채우는 해상도로 전환합니다. 연결을 끊으면 원래 해상도로 돌아갑니다.',
     'toolbar.keyboard': '키보드',
     'conn.diagIce': 'ICE {state} · 피어 연결 대기 중…',
     'conn.diagNoVideo': 'ICE 연결됨 · 첫 번째 영상 프레임 대기 중…',
@@ -1533,6 +1543,8 @@ const DIAG_DICT = {
     'transfer.networkError': '업로드 중 네트워크 오류가 발생했습니다.',
   },
   de: {
+    'panel.autoFit': 'Auflösung anpassen',
+    'panel.autoFitTitle': 'Stellt den Host-Monitor auf die Auflösung um, die dieses Fenster am besten füllt. Nach dem Trennen wird die ursprüngliche Auflösung wiederhergestellt.',
     'toolbar.keyboard': 'Tastatur',
     'conn.diagIce': 'ICE {state} · warte auf Peer-Verbindung…',
     'conn.diagNoVideo': 'ICE verbunden · warte auf das erste Videobild…',
@@ -1543,6 +1555,8 @@ const DIAG_DICT = {
     'transfer.networkError': 'Netzwerkfehler beim Hochladen.',
   },
   fr: {
+    'panel.autoFit': 'Résolution auto',
+    'panel.autoFitTitle': 'Passe l’écran de l’hôte à la résolution qui remplit le mieux cette fenêtre. La résolution d’origine revient à la déconnexion.',
     'toolbar.keyboard': 'Clavier',
     'conn.diagIce': 'ICE {state} · en attente de la connexion pair à pair…',
     'conn.diagNoVideo': 'ICE connecté · en attente de la première image vidéo…',
@@ -1553,6 +1567,8 @@ const DIAG_DICT = {
     'transfer.networkError': 'Erreur réseau pendant l’envoi.',
   },
   es: {
+    'panel.autoFit': 'Ajustar resolución',
+    'panel.autoFitTitle': 'Cambia el monitor del host a la resolución que mejor llena esta ventana. La resolución original vuelve al desconectar.',
     'toolbar.keyboard': 'Teclado',
     'conn.diagIce': 'ICE {state} · esperando la conexión entre pares…',
     'conn.diagNoVideo': 'ICE conectado · esperando el primer fotograma de vídeo…',
@@ -1563,6 +1579,8 @@ const DIAG_DICT = {
     'transfer.networkError': 'Error de red durante la subida.',
   },
   pt: {
+    'panel.autoFit': 'Ajustar resolução',
+    'panel.autoFitTitle': 'Muda o monitor do host para a resolução que melhor preenche esta janela. A resolução original volta ao desconectar.',
     'toolbar.keyboard': 'Teclado',
     'conn.diagIce': 'ICE {state} · aguardando a conexão ponto a ponto…',
     'conn.diagNoVideo': 'ICE conectado · aguardando o primeiro quadro de vídeo…',
@@ -1573,6 +1591,8 @@ const DIAG_DICT = {
     'transfer.networkError': 'Erro de rede durante o envio.',
   },
   vi: {
+    'panel.autoFit': 'Tự khớp độ phân giải',
+    'panel.autoFitTitle': 'Chuyển màn hình máy chủ sang độ phân giải lấp đầy cửa sổ này nhiều nhất. Độ phân giải gốc được trả lại khi ngắt kết nối.',
     'toolbar.keyboard': 'Bàn phím',
     'conn.diagIce': 'ICE {state} · đang chờ kết nối ngang hàng…',
     'conn.diagNoVideo': 'ICE đã kết nối · đang chờ khung hình đầu tiên…',

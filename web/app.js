@@ -1,4 +1,5 @@
 import { api } from './api.js';
+import { fitDisplayToViewer } from './auto-fit.js';
 import { initLanguage, onLanguageChange, t } from './i18n.js';
 import { createZoom, createDesktopView } from './zoom.js';
 import { installInput } from './input.js';
@@ -106,6 +107,16 @@ function startViewer() {
   const beginSelection = () => ++selectionGeneration;
   const getSelectionGeneration = () => selectionGeneration;
   const isSelectionCurrent = (generation) => generation === selectionGeneration;
+  // Auto-fit only makes sense when the picture is scaled to the window ("Fit"), not 1:1 pixels.
+  const viewIsFit = (displayId) => {
+    if (touchViewer) return true;
+    if (display?.id === displayId && prefs) return prefs.view !== 'actual';
+    try {
+      return JSON.parse(localStorage.getItem('tailremote.display.' + displayId) || '{}')?.view !== 'actual';
+    } catch {
+      return true;
+    }
+  };
 
   function availableFps() {
     const rawHost = Number(display?.refreshRate) || 60;
@@ -388,6 +399,16 @@ function startViewer() {
           // Keep current virtual mode if the host cannot apply this geometry.
         }
       }
+    } else if (!next.isVirtual && matchViewer && viewIsFit(next.id)) {
+      // Pick the monitor mode that best fills this window before the stream starts, so no
+      // reconnect is needed. The host puts the original mode back when the last viewer leaves.
+      const fitted = await fitDisplayToViewer({
+        host,
+        display: next,
+        viewWidth: stage.clientWidth,
+        viewHeight: stage.clientHeight,
+      });
+      if (fitted?.id === next.id) next = fitted;
     }
     if (!isSelectionCurrent(generation)) return;
     const prevSession = current;
@@ -534,6 +555,34 @@ function startViewer() {
     getTransfer: () => transfer,
   });
 
+  // Re-fit after the window is resized, rotated or goes full screen, once it has settled.
+  let refitTimer = null;
+  let lastFitSize = '';
+  async function refitToViewer(force = false) {
+    const size = stage.clientWidth + 'x' + stage.clientHeight;
+    const session = current;
+    if ((!force && size === lastFitSize) || !display || display.isVirtual || !viewIsFit(display.id)) return;
+    if (!session?.id || session.pc?.connectionState !== 'connected' || hostUpdating) return;
+    lastFitSize = size;
+    const generation = getSelectionGeneration();
+    const fitted = await fitDisplayToViewer({
+      host,
+      display,
+      viewWidth: stage.clientWidth,
+      viewHeight: stage.clientHeight,
+      sessionID: session.id,
+    });
+    if (!fitted || fitted.id !== display?.id || !isSelectionCurrent(generation) || current !== session) return;
+    setDisplay(fitted);
+    refreshBadges();
+    if (!touchViewer && prefs) zoom.setViewMode(prefs.view);
+    connect();
+  }
+  window.addEventListener('resize', () => {
+    clearTimeout(refitTimer);
+    refitTimer = setTimeout(refitToViewer, 1200);
+  });
+
   $('revealBar').onclick = () => reveal();
   $('switchDirection').onclick = () => connect(true);
   $('keepDirection').onclick = () => showConnection(t('conn.kept'), true);
@@ -632,6 +681,7 @@ function startViewer() {
     clearHideTimer: () => clearTimeout(hideTimer),
     onHostUpdate: receiveHostUpdate,
     showToast: (msg, ms) => transfer.showToast(msg, ms),
+    refitDisplay: () => refitToViewer(true),
   });
   const { refreshTouchMode } = installMobileUI({
     touchViewer,

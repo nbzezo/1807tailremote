@@ -1,4 +1,5 @@
 import { api } from './api.js';
+import { rememberModes, suspendAutoFit } from './auto-fit.js';
 import { applyDomI18n, t } from './i18n.js';
 
 const size = (width, height) => width + ' × ' + height;
@@ -186,6 +187,7 @@ export function windowsDisplayModes(content, display, onChange, sessionID) {
   }
   async function apply(body) {
     if (!active() || busy) return;
+    suspendAutoFit();
     busy = box.disabled = true;
     message.hidden = true;
     try {
@@ -236,6 +238,7 @@ export function windowsDisplayModes(content, display, onChange, sessionID) {
     if (Array.isArray(modes)) {
       availableModes = modes;
       winModesCache.set(display.id, modes);
+      rememberModes(display.id, modes);
       populateOptions(modes);
     }
     render();

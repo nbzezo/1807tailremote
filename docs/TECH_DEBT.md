@@ -14,6 +14,7 @@ Windows change to mirror where one exists. None of these items changes runtime p
 | M4 | Direct token re-checked with `==` instead of `DirectNetworkConfig.constantTimeEqual`. Already behind the cookie check, so low risk; fix for consistency. | `macos/Sources/TailRemote/HostController.swift:272` | — |
 | M5 | Native UI has no Vietnamese. Add `vi` to the language enum, string tables and system-language detection. | `AppLanguage.swift:40`, `AppLanguageStrings.swift` | `windows/host/I18n.cpp` (`kVi`) |
 | M6 | Swift unit tests (`macos/Tests`) do not run in CI. Add a `macos-latest` job running `swift test`. | `.github/workflows/` | — |
+| M8 | Auto-fit resolution only runs for Windows hosts. macOS virtual displays already match the device screen on selection; extend `web/auto-fit.js` to macOS physical displays (`displayModeControls`, modes in `display.modes` with a HiDPI flag). | `web/auto-fit.js` (`fitDisplayToViewer`), `web/display-mode.js` | `web/app.js` (`selectDisplay`, `refitToViewer`) |
 | M7 | Check whether failed-auth tracking is bounded per source address. | `Server.swift` | `windows/host/Host.cpp` (`authFailuresFor`) |
 
 ## Linux / Omarchy host
@@ -25,6 +26,7 @@ Windows change to mirror where one exists. None of these items changes runtime p
 | L3 | Direct cookie has no `Secure` flag when TLS is enabled. | `tr_host.c` (bootstrap `Set-Cookie`) | `makeDirectCookie(token, secure)` in `windows/host/Host.cpp` takes the flag (Windows Direct Network is HTTP-only today) |
 | L4 | Wayland panel has no Vietnamese. | `linux/src/tr_panel_wayland.c` | `windows/host/I18n.cpp` |
 | L5 | `tailremote-host.service` only sets `NoNewPrivileges`. Evaluate `ProtectSystem=strict`, `ProtectHome=read-only` with `ReadWritePaths=` for config and transfer folders, `PrivateTmp`, `RestrictAddressFamilies`. It needs the Wayland and PipeWire sockets, so test on Hyprland. | `linux/packaging/tailremote-host.service` | — |
+| L7 | Auto-fit resolution is not enabled for Linux hosts; Hyprland headless outputs accept arbitrary sizes, so the viewer window size could be used directly. | `web/auto-fit.js` | `web/app.js` (`refitToViewer`) |
 | L6 | No update channel exists yet; if one is added, follow the Windows build-time URL design from the start. | — | `windows/host/Updater.h` |
 
 ## Windows: deferred
