@@ -1,219 +1,128 @@
 <div align="center">
 
-<br />
-
-<img src="docs/assets/logo.png" width="88" height="88" alt="TailRemote" />
+<img src="docs/assets/logo.png" width="88" height="88" alt="1807TailRemote" />
 
 # 1807TailRemote
 
-Maintained by **nbzezo**, based on [TailRemote](https://github.com/LewisOrton/tailremote).
-Fork builds: [GitHub Releases](https://github.com/nbzezo/1807tailremote/releases).
+**Native remote desktop with a browser viewer, over Tailscale or LAN / VPN.**
 
-**0.5 MB native remote desktop (macOS · Windows · Omarchy), ultra-low-latency, butter smooth, built on Tailscale.**
+Maintained by **nbzezo**. Developed from **[TailRemote by Lewis Orton](https://github.com/LewisOrton/tailremote)**.
 
-**[Website](https://tailremote.com)** &nbsp;·&nbsp; **[Docs](https://tailremote.com/docs)** &nbsp;·&nbsp; **[SKILL.md](SKILL.md)** &nbsp;·&nbsp; **[Support](https://buymeacoffee.com/lewisorton)**
-
-<sub>
-<b>English</b> ·
-<a href="docs/i18n/README.zh-CN.md">简体中文</a> ·
-<a href="docs/i18n/README.zh-TW.md">繁體中文</a> ·
-<a href="docs/i18n/README.ja.md">日本語</a> ·
-<a href="docs/i18n/README.ko.md">한국어</a> ·
-<a href="docs/i18n/README.de.md">Deutsch</a> ·
-<a href="docs/i18n/README.fr.md">Français</a> ·
-<a href="docs/i18n/README.es.md">Español</a> ·
-<a href="docs/i18n/README.pt.md">Português</a>
-</sub>
-
-<br /><br />
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="docs/assets/hero-light.svg" />
-  <img src="docs/assets/hero-dark.svg" width="900" alt="TailRemote: under-0.5 MB native macOS, Windows, and Omarchy (Arch Linux · Hyprland) remote desktop host streaming 120fps hardware HEVC via P2P WebRTC to any browser over Tailscale or LAN" />
-</picture>
+[Download this fork](https://github.com/nbzezo/1807tailremote/releases) · [Changelog](CHANGELOG.md) · [Windows guide](windows/README.md) · [Ubuntu GNOME guide](linux/README.md)
 
 </div>
 
-<br />
+## Origin and project status
 
-> Every modern browser already decodes hardware HEVC over WebRTC. Your devices already share an encrypted WireGuard tunnel. Yet remote desktop software still demands 100 MB Electron clients, cloud accounts, and third-party relays.
->
-> **TailRemote is the missing 0.5 MB native host.** Install it on macOS, Windows, or Omarchy (Arch Linux · Hyprland), open a link or scan a QR code on any desktop, iPad, or phone, and your screen is right there - at up to 120fps, peer-to-peer.
+1807TailRemote is a fork of **LewisOrton/tailremote**, based on the upstream **v2.0.0-era codebase**, including upstream changes through commit [`238a315f4b2677b9996216ebeada0f656ce79910`](https://github.com/LewisOrton/tailremote/commit/238a315f4b2677b9996216ebeada0f656ce79910) (2026-12-14). The native hosts, TailRTC WebRTC engine, TailHTTP servers, browser viewer, and original design come from that project. Fork-specific work is maintained in [nbzezo/1807tailremote](https://github.com/nbzezo/1807tailremote).
 
-<br />
+The current version recorded in this checkout is **2.0.3**; see [CHANGELOG.md](CHANGELOG.md). A version in source does not guarantee that every platform has a published binary: check the assets on the fork's release page.
 
-## Quick Start
+- **Windows 10 / 11 x64:** the main focus of this fork, with Vietnamese UI, individual-window remoting, automatic resolution fitting, easier Tailscale setup, and HTTPS port conflict handling.
+- **macOS 13+ Apple Silicon:** native upstream host retained, with fork-owned update downloads and the revised update schedule.
+- **Arch Linux / Hyprland (Omarchy), x86_64:** the upstream Linux backend and package build remain available.
+- **Ubuntu 24.04+ / GNOME Wayland:** experimental portal backend and source-built `.deb`. Compilation and mock portal contracts are tested; physical GNOME streaming/audio with a real GPU still needs end-to-end validation. This is not yet a validated replacement for the Hyprland backend.
 
-Ask your agent to install it:
+The upstream website, translated READMEs under `docs/i18n/`, diagrams, and benchmark reports describe the original project and may not reflect this fork. Upstream package sizes and benchmark results are **not measurements of 1807TailRemote builds**.
 
-```text
-Read https://tailremote.com/SKILL.md and install TailRemote on this machine.
-```
+## Compared with the original TailRemote
 
-Or, if you prefer the traditional way:
+This comparison uses the upstream snapshot above, rather than claiming to track upstream's latest development. Fork additions are documented in the [changelog](CHANGELOG.md).
 
-| Platform | Requirements | Direct Download |
+| Area | Original TailRemote at the fork baseline | 1807TailRemote |
 | :--- | :--- | :--- |
-| **macOS** | macOS 13.0+ (Apple Silicon) | [TailRemote-arm64.dmg](https://github.com/LewisOrton/tailremote/releases/latest/download/TailRemote-arm64.dmg) (0.50 MB) · [R2 Mirror](https://dl.tailremote.com/releases/latest/TailRemote-arm64.dmg) |
-| **Windows** | Windows 10 / 11 (x64) | [TailRemote-windows-x64-setup.exe](https://github.com/LewisOrton/tailremote/releases/latest/download/TailRemote-windows-x64-setup.exe) (0.47 MB) · [Portable .zip](https://github.com/LewisOrton/tailremote/releases/latest/download/TailRemote-windows-x64.zip) · [R2 Mirror](https://dl.tailremote.com/releases/latest/TailRemote-windows-x64-setup.exe) |
-| **Omarchy** | Arch Linux · Hyprland (x86_64) | [Arch `.pkg.tar.zst`](https://github.com/LewisOrton/tailremote/releases/latest) (~293 KB) · `pacman -U tailremote-*.pkg.tar.zst` |
+| Core streaming | Native macOS, Windows, Hyprland hosts; TailRTC, HEVC/H.264, Opus, browser viewer | Inherited; no separate claim of higher FPS or lower latency than upstream |
+| Vietnamese and language selection | Nine locales; automatic language detection | Vietnamese added to the web viewer, Windows host and installer; saved language picker in viewer and Windows tray |
+| Windows application windows | Monitor-oriented desktop sharing | Select an individual window, follow movement/resizing, switch to active dialogs, report minimized/closed windows |
+| Windows auto-fit resolution | Manual display controls and Match screen | Automatically choose an available monitor mode for viewer size/orientation; manual selection pauses auto-fit; restore after last viewer disconnects |
+| Windows idle sleep | Awake during active sessions | Additional opt-in keep-awake setting while waiting for a connection, off by default |
+| Windows Tailscale installation | Separate installation prerequisite | Panel can download and verify the Tailscale installer, then open setup; user sign-in is still required |
+| Windows HTTPS port | Default `7443` | Try `7443`, `8443`, `9443`, `10443`; preserve other services and reuse the selected mapping; discover alternate ports |
+| Update source | Upstream release infrastructure | Fork GitHub Releases and `latest.json` by default on Windows/macOS; build-time override available |
+| Update schedule | Existing upstream polling | On launch and daily at 09:00 local time on Windows/macOS, with a catch-up check after wake |
+| Ubuntu GNOME Wayland | No GNOME portal backend in this baseline | Experimental XDG Desktop Portal + PipeWire backend, Debian packaging, user service and portal contract tests |
+| Hardening and validation | Existing upstream security and tests | Windows CSP, stricter direct-network cookie, bounded failed-passcode tracking, constant-time download-token comparison, TailRTC fuzz targets and additional viewer tests |
+| Branding | TailRemote / Lewis Orton | 1807TailRemote / nbzezo, with upstream attribution in About |
 
-1. **Install the host** on the machine you want to control - on macOS, drag **TailRemote.app** to `/Applications` and grant **Screen Recording** & **Accessibility**; on Windows, run the single-file installer (see [windows/README.md](windows/README.md)); on Omarchy (Arch Linux · Hyprland), install the `.pkg.tar.zst` package with `sudo pacman -U tailremote-*.pkg.tar.zst` and enable the user service with `systemctl --user enable --now tailremote-host.service`.
-2. **Enable HTTPS Certificates** in your [Tailscale Admin Console](https://login.tailscale.com/admin/dns) - or switch TailRemote to **LAN / VPN** mode for local networks, Headscale, NetBird, ZeroTier, or custom WireGuard.
-3. **Connect** by opening `https://<your-machine>.ts.net:7443` in any browser or scanning the QR code in TailRemote - no TailRemote viewer app needed (in Tailscale mode, your viewing device needs tailnet access; in LAN / VPN mode, open directly).
+Virtual displays, remote unlock, audio, clipboard and file transfer depend on the host platform. Windows additions do not imply the same capability on macOS or GNOME.
 
-**Ubuntu / GNOME Wayland (experimental source build):** a separate XDG Desktop
-Portal backend and `.deb` build are available. See [Ubuntu setup and feature
-limitations](linux/README.md). Local screen-sharing approval is required; this
-backend does not provide unattended login or Hyprland virtual displays.
+## Quick start
 
-> **Restrictive Tailscale grants / firewalls:** the web UI uses `tcp:7443`, while WebRTC media uses ephemeral peer-to-peer UDP (`udp:*`). Allow both from viewer to host so ICE does not stall at `checking`.
+1. Download from **[1807TailRemote Releases](https://github.com/nbzezo/1807tailremote/releases)**. Windows assets use `1807TailRemote-<version>-windows-x64-setup.exe` or the portable `.zip`; macOS assets use `1807TailRemote-<version>-arm64.dmg` when published. Do not use upstream downloads if you want this fork's additions.
+2. Install on the machine to control. On Windows, run the installer or extract the portable archive and launch `TailRemote.exe`. On macOS, install the app and grant Screen Recording and Accessibility permissions. For Linux, follow the build instructions below.
+3. Connect both devices to your tailnet and enable HTTPS certificates in the [Tailscale DNS settings](https://login.tailscale.com/admin/dns), or select **LAN / VPN** mode for a reachable private network.
+4. Open the **URL shown by the host**, or scan its QR code, in a browser on the viewing device. No separate TailRemote viewer app is required. Codec support depends on the browser, GPU and drivers; HEVC and 120fps are not guaranteed on every device.
 
-<br />
+On Windows, the HTTPS URL may use `7443`, `8443`, `9443`, or `10443`. Always use the displayed address. Older clients that only discover `7443` may need that address entered manually. Tailnet grants/firewalls must permit the selected TCP port and WebRTC peer-to-peer UDP traffic. See [Windows port handling](windows/README.md#tailscale-https-port-conflicts).
 
-## How It Compares
+For Ubuntu GNOME, run the host as the logged-in desktop user and approve screen/input sharing locally. The backend does **not** support unattended login/unlock, headless operation, Xorg, virtual monitors or changing host resolution. It requires a supported hardware encoder and has no software encoding fallback. See the [feature audit and validation checklist](linux/README.md).
 
-| | **TailRemote** | TeamViewer / AnyDesk | RustDesk | Parsec | Moonlight + Sunshine |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| **Browser viewer (no viewer app)** | **Yes (any browser)** | Web (account / cloud) | Web (Pro / preview) | No | No |
-| **Host package size** | **0.50 MB** macOS / **0.47 MB** Win / **~293 KB** Omarchy | ~100-200 MB+ | ~20-40 MB | ~25-70 MB | ~40-100+ MB |
-| **No vendor cloud & no paywall** | **Yes** (AGPL-3.0, Tailscale / LAN) | No (paid / popups) | Self-host or relay | Account / Warp paid | **Yes** (LAN / VPN) |
-| **Hardware HEVC up to 120fps** | **Yes** | No (office FPS) | Partial | **Yes** | **Yes** |
-| **Virtual display + Match screen** | **Yes** (native / 1-click VDD) | Limited / paid | Manual setup | Paid (Warp) | Manual setup |
-| **Remote unlock (Lock / UAC)** | **Yes** (native helper) | **Yes** | **Yes** | Limited | **Yes** |
-| **Agent-ready CLI + `SKILL.md`** | **Yes** | No | No | No | No |
-| **Ad-hoc support for non-tech users** | No (needs Tailscale or LAN/VPN) | **Yes** | **Yes** | Account | No (LAN / VPN) |
-| **Linux host** | **Yes** (Omarchy · Arch / Hyprland) | **Yes** | **Yes** | Client only | **Yes** |
-| **HDR / 4:4:4 / Gamepad streaming** | No (4:2:0 SDR desktop focus) | No | No | **Yes** (4:4:4 paid) | **Yes** |
+## Compared with other tools
 
-<br />
+This is a comparison of intended workflows, not a performance benchmark or a pricing matrix. Product capabilities and editions change; consult the linked official documentation.
 
-## Under the Hood
+| Tool | Main workflow | How this fork differs |
+| :--- | :--- | :--- |
+| **1807TailRemote** | Control your own reachable machines through a browser over Tailscale or LAN/VPN | Native host; Vietnamese UI and Windows conveniences; experimental GNOME support |
+| **[Original TailRemote](https://github.com/LewisOrton/tailremote)** | Same native-host/browser-viewer architecture | This fork adds the changes listed above; the core streaming technology is inherited |
+| **[TeamViewer](https://www.teamviewer.com/en/) / [AnyDesk](https://anydesk.com/en)** | Remote access, IT support and managed deployments | This fork expects an existing tailnet or reachable private network and does not provide a comparable managed support platform |
+| **[RustDesk](https://rustdesk.com/)** | Open-source remote access with self-hosted server options | This fork uses a browser viewer and Tailscale/LAN reachability rather than requiring deployment of a RustDesk server |
+| **[Parsec](https://parsec.app/)** | Low-latency remote desktop for work and games | This fork focuses on browser-based desktop control and private-network access |
+| **[Moonlight + Sunshine](https://moonlight-stream.org/)** | Game streaming with a dedicated client and host | This fork focuses on desktop control, clipboard and file transfer; it does not implement HDR, 4:4:4 or gamepad streaming |
 
-<div align="center">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/arch-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="docs/assets/arch-light.svg" />
-  <img src="docs/assets/arch-dark.svg" width="900" alt="TailRemote zero-relay P2P architecture: any browser connects directly to the macOS, Windows, or Omarchy host via WebRTC DTLS/SRTP over Tailscale WireGuard or LAN with no cloud server" />
-</picture>
-<br /><br />
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/stack-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="docs/assets/stack-light.svg" />
-  <img src="docs/assets/stack-dark.svg" width="900" alt="TailRemote zero-framework native stack: ScreenCaptureKit, DXGI, and Hyprland capture; VideoToolbox, NVENC/AMF/QSV, and VA-API HEVC encoding; and custom TailRTC without Electron or Qt" />
-</picture>
-<br /><br />
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://tailremote.com/api/size-history.svg?theme=dark" />
-  <source media="(prefers-color-scheme: light)" srcset="https://tailremote.com/api/size-history.svg?theme=light" />
-  <img src="https://tailremote.com/api/size-history.svg?theme=dark" width="900" alt="TailRemote release binary size history chart: signed macOS .dmg, Windows setup.exe, and Omarchy .pkg.tar.zst packages tracked against the 500 KB ceiling across releases" />
-</picture>
-</div>
+No comparative installer sizes, latency rankings, or blanket browser/codec claims are asserted here without measurements for the relevant build and configuration.
 
-<br />
+## Architecture and inherited capabilities
 
-- **Custom pure-C WebRTC engine (`TailRTC`)** - Replaces Google's multi-megabyte `libwebrtc` with a small C11 stack ([`tailrtc/`](tailrtc/README.md)) supporting hardware HEVC/H.264 video (`VideoToolbox`, NVENC, AMF, QuickSync, VA-API), Opus audio (Apple `AudioToolbox` on macOS, in-tree `TailOpus` on Windows & Linux), congestion control, and data channels. Brings the signed macOS `.dmg` down to **`0.50 MB`**.
-- **Zero-framework native hosts** - Written directly against OS APIs: pure AppKit and `Network.framework` on macOS, pure Win32/Direct2D and Winsock2 on Windows (`0.47 MB` installer), and pure C11 Wayland Hub UI, PipeWire audio, Wayland input/clipboard, automatic display wake & sleep inhibit, and Wake-on-LAN on Omarchy (`Arch Linux · Hyprland`, `~293 KB` `.pkg.tar.zst` package). No WebView, no FFmpeg, and no bundled runtime DLLs.
-- **Built for desktop and touch** - Opens as a frameless desktop app window on macOS and Windows, or a native Wayland Hub UI on Omarchy; on phones and tablets, adds a smooth local cursor, floating touch controls with one-handed hold-and-slide drag, OS-aware modifier keys (`⌘ ⌃ ⌥ ⇧` / `Ctrl Win Alt`), **`Maxxing`** / **`Data Saver`** stream modes, and drag-and-drop file transfer (**Downloads**, **Desktop**, **Clipboard**).
-- **Virtual displays & remote unlock** - Creates native HiDPI virtual displays on headless Macs, offers a 1-click signed virtual display driver on Windows, supports Hyprland headless virtual displays (`--headless`) on Omarchy, and includes an optional local background helper so you can unlock the Lock Screen and answer UAC prompts remotely.
+- **Native hosts:** AppKit/Swift on macOS, Win32/Direct2D/C++ on Windows, C11/Wayland on Linux. No Electron or Qt host runtime.
+- **[TailRTC](tailrtc/README.md):** in-tree C WebRTC transport, HEVC/H.264 video, Opus audio and data channels. Hardware encoding availability varies by OS and GPU.
+- **Browser viewer:** desktop and touch controls, clipboard, file transfer, stream settings and diagnostics. Vietnamese is selectable under **Stream → Language**.
+- **Platform-specific features:** native macOS virtual displays, optional Windows virtual display driver and unlock helper, and Hyprland headless displays. GNOME portal support has the limitations stated above.
 
-### `TailRTC` vs. `WebRTC M158` Benchmark
+The inherited [TailRTC benchmark report](tailrtc/README.md) documents an upstream workload and environment. It does not establish performance gains of this fork over TailRemote.
 
-Measured on Apple M3 Pro (`macOS 27.2`, `swift test -c release`, commit `ed1e234`) on a high-entropy modern designer desktop workload (`1440p60` and `4K60 HEVC`), driving both Google `libwebrtc M158` and `TailRTC` into the same black-box `libwebrtc M158` receiver through a seeded UDP network-impairment proxy (full details in [tailrtc/README.md](tailrtc/README.md)):
-
-<div align="center">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/bench-tailrtc-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="docs/assets/bench-tailrtc-light.svg" />
-  <img src="docs/assets/bench-tailrtc-dark.svg" width="900" alt="TailRTC vs. Google libwebrtc M158 Release benchmark on Apple M3 Pro: -85% 1440p60 HEVC full p99 latency, -73% 4K60 HEVC full p99, -50% 4K60 CPU, -90% congestion step p95 latency, -75% drops, and -96% binary footprint" />
-</picture>
-</div>
-
-### `TailHTTP` Benchmark (`Network.framework` & Pure Winsock2)
-
-Both hosts replace third-party HTTP libraries (`FlyingFox` on macOS, `cpp-httplib` on Windows) with purpose-built RFC 9112 HTTP/1.1 servers (`TailHTTP`, ~520 LOC per platform) verified against black-box contract tests:
-
-<div align="center">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/bench-tailhttp-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="docs/assets/bench-tailhttp-light.svg" />
-  <img src="docs/assets/bench-tailhttp-dark.svg" width="900" alt="TailHTTP loopback benchmark on macOS (vs. FlyingFox 0.27.1: 4.25x faster chunked upload, -97% peak RAM, -35% binary) and Windows (vs. cpp-httplib 0.20.1: 6.46x faster concurrent API, -89% peak RAM)" />
-</picture>
-</div>
-
-<br />
-
-## CLI & AI Agents
-
-macOS, Windows, and Omarchy ship a clean `tailremote` CLI with plain-text output for humans and AI agents (see [SKILL.md](SKILL.md)):
+## Build from source
 
 ```sh
-tailremote start                                           # Start host silently & print URL (Omarchy: tailremote up)
-tailremote status                                          # URL, displays, permissions, active sessions & peers
-tailremote wake <peer|mac>                                 # Wake a sleeping peer over LAN or Tailnet relay (macOS / Windows)
-tailremote display add --width 1920 --height 1080 --hidpi  # Create a 2x HiDPI virtual display (macOS)
-tailremote stop                                            # Stop host (Omarchy: systemctl --user stop tailremote-host.service)
-```
-
-<details>
-<summary><b>Build from source &amp; development</b></summary>
-
-<br />
-
-```sh
-# macOS (Swift 5.10+ / Xcode Command Line Tools)
+# macOS: Swift 5.10+ / Xcode Command Line Tools
 ./macos/install.sh
 open ~/Applications/TailRemote.app
+```
 
-# Windows (CMake 3.24+ / Visual Studio 2022 Build Tools)
+```powershell
+# Windows: CMake 3.24+ / Visual Studio 2022 C++ Build Tools
 .\windows\build.ps1 -Architecture x64
+```
 
-# Omarchy / Arch Linux (CMake + Ninja + Wayland + PipeWire)
+```sh
+# Arch / Hyprland: CMake, Ninja, Wayland, PipeWire and GPU dependencies
 ./tailrtc/scripts/build_mbedtls_min.sh
 cmake -S linux -B linux/build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build linux/build
+
+# Ubuntu GNOME: install prerequisites listed in linux/README.md first
+bash linux/build-ubuntu.sh
+sudo apt-get install ./.build/ubuntu-gnome/tailremote_*.deb
 ```
 
-See **[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)** for Apple notarization (`macos/release.sh`), benchmark harness, and E2E test instructions.
+See [development and validation](docs/DEVELOPMENT.md), [Windows build/tests](windows/README.md), and [Ubuntu prerequisites, permissions and tests](linux/README.md). Windows/macOS update checks use this fork's release manifest by default; signing/notarization depends on the release build configuration.
 
-</details>
+## CLI and agents
 
-<br />
+The inherited [SKILL.md](SKILL.md) describes the CLI and platform setup. Check download URLs and publisher expectations against this fork before using upstream installation instructions.
 
-## Philosophy
+```sh
+tailremote status       # Diagnostics, displays, sessions and peers
+tailremote start        # macOS / Windows; Linux uses: tailremote up
+tailremote stop         # macOS / Windows
+```
 
-Broader Linux desktop support beyond Omarchy / Hyprland is next.
+On Linux, an enabled user service can be stopped with `systemctl --user stop tailremote-host.service`.
 
-TailRemote is an **opinionated, open-source** (not open-contribution) project maintained clean-room, so external pull requests and suggested code patches or implementations are not needed or accepted (PRs are closed automatically). What genuinely helps is opening an [Issue](https://github.com/LewisOrton/tailremote/issues) with clear bug reports and reproduction steps, test cases, real-world diagnostics (including `tailremote status`), or feature and design directions.
+## Issues, credits and license
 
-<br />
+Report fork-specific bugs in **[nbzezo/1807tailremote Issues](https://github.com/nbzezo/1807tailremote/issues)** with the version, platform, reproduction steps and sanitized diagnostics. See [known technical debt](docs/TECH_DEBT.md) for remaining work.
 
-## Star History
+Original TailRemote and its core components were created by **[Lewis Orton](https://github.com/LewisOrton/tailremote)**. Fork development and maintenance: **[nbzezo](https://github.com/nbzezo)**. The [upstream website and documentation](https://tailremote.com) and [support link](https://buymeacoffee.com/lewisorton) belong to the original project.
 
-<div align="center">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://tailremote.com/api/stars.svg?theme=dark" />
-  <source media="(prefers-color-scheme: light)" srcset="https://tailremote.com/api/stars.svg?theme=light" />
-  <img src="https://tailremote.com/api/stars.svg?theme=dark" width="900" alt="TailRemote GitHub Star History chart" />
-</picture>
-</div>
-
-<br />
-
-## Support
-
-If TailRemote replaced a paid remote desktop subscription or saved you a headache, consider supporting ongoing development:
-
-[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-Support%20TailRemote-FFDD00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=000000)](https://buymeacoffee.com/lewisorton)
-
----
-
-<div align="center">
-
-<sub>
-Licensed under <a href="LICENSE">AGPL-3.0</a> · <a href="SECURITY.md">Security</a> · <a href="THIRD_PARTY_LICENSES.md">Third-Party Licenses</a><br />
-Built by <a href="https://lewiso.com/about">Lewis Orton</a> · <a href="https://x.com/mumblinglewis">X (@mumblinglewis)</a> · <a href="https://buymeacoffee.com/lewisorton">Support</a>
-</sub>
-
-</div>
+[AGPL-3.0](LICENSE) · [Security](SECURITY.md) · [Third-party licenses](THIRD_PARTY_LICENSES.md)
