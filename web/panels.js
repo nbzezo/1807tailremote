@@ -62,6 +62,8 @@ function selectField(parent, label, choices, selected, onChange) {
 }
 
 export function installPanels({
+  getKeyboardMode,
+  setKeyboardMode,
   panel,
   toolbar,
   stage,
@@ -489,6 +491,25 @@ export function installPanels({
     refreshBadges();
     connect();
   }
+
+  $('keyboardModeButton').onclick = () => {
+    if (!openPanel(t('keyboard.mode'), $('keyboardModeButton'))) return;
+    const choices = el('div', null, 'keyboardModeOptions');
+    choices.setAttribute('role', 'group');
+    choices.setAttribute('aria-label', t('keyboard.mode'));
+    for (const mode of ['auto', 'host', 'browser']) {
+      const button = el('button', t('keyboard.' + mode));
+      button.type = 'button';
+      button.setAttribute('aria-pressed', String(mode === getKeyboardMode()));
+      button.onclick = () => {
+        setKeyboardMode(mode);
+        closePanel();
+      };
+      choices.append(button);
+    }
+    content.append(choices, el('p', t('keyboard.help'), 'sub'));
+    choices.querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
+  };
 
   $('qualityButton').onclick = () => {
     if (!openPanel(t('toolbar.stream'), $('qualityButton'))) return;

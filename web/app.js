@@ -89,20 +89,18 @@ function startViewer() {
   const toolbar = $('toolbar');
   const panel = $('panel');
   let host, display, prefs, input, panels, transfer;
-  const keyboardModeControl = $('keyboardMode');
   let keyboardMode = 'auto';
   // Storage is already scoped to this host's origin; never include access tokens.
   const keyboardPrefKey = 'tailremote.keyboardMode';
   try { keyboardMode = localStorage.getItem(keyboardPrefKey) || 'auto'; } catch {}
   if (!['auto', 'host', 'browser'].includes(keyboardMode)) keyboardMode = 'auto';
-  keyboardModeControl.value = keyboardMode;
-  keyboardModeControl.addEventListener('change', () => {
+  const setKeyboardMode = (value) => {
     input?.releaseAll();
-    keyboardMode = keyboardModeControl.value;
+    keyboardMode = value;
     try { localStorage.setItem(keyboardPrefKey, keyboardMode); } catch {}
     transfer?.showToast(t(keyboardMode === 'browser' ? 'keyboard.browserHint' : 'keyboard.hostHint'), 7000);
     stage.focus({ preventScroll: true });
-  });
+  };
   let hideTimer;
   let viewerHz = 60;
   let selectionGeneration = 0;
@@ -746,8 +744,7 @@ function startViewer() {
       actionLabel: t('keyboard.change'),
       onAction: () => {
         reveal(10000);
-        keyboardModeControl.focus();
-        try { keyboardModeControl.showPicker?.(); } catch {}
+        if ($('keyboardModeButton').getAttribute('aria-expanded') !== 'true') $('keyboardModeButton').click();
       },
     }),
     mode: () => prefs?.touch || 'trackpad',
@@ -760,6 +757,8 @@ function startViewer() {
     onRemoteClipboardAction: transfer.noteRemoteClipboardAction,
   });
   panels = installPanels({
+    getKeyboardMode: () => keyboardMode,
+    setKeyboardMode,
     panel,
     toolbar,
     stage,
