@@ -6,6 +6,7 @@ import { installMobileUI } from '../web/mobile-ui.js';
 
 function createStageHarness(extraOpts = {}) {
   const listeners = new Map();
+  const textListeners = new Map();
   const add = (map, type, fn) => {
     if (!map.has(type)) map.set(type, new Set());
     map.get(type).add(fn);
@@ -44,6 +45,11 @@ function createStageHarness(extraOpts = {}) {
   };
 
   const sent = [];
+  const softKeyboard = {
+    addEventListener: (type, fn) => add(textListeners, type, fn),
+    focus() { document.activeElement = softKeyboard; },
+    blur() {}, value: '', setSelectionRange() {},
+  };
   const input = installInput({
     stage,
     zoom: {
@@ -57,13 +63,13 @@ function createStageHarness(extraOpts = {}) {
     },
     touchViewer: false,
     touchCursor: null,
-    softKeyboard: { addEventListener() {}, focus() {}, blur() {}, value: '' },
+    softKeyboard,
     send: (msg) => sent.push(msg),
     mode: () => 'direct',
     ...extraOpts,
   });
 
-  function dispatchKey(type, props) {
+  function dispatchKey(type, props, target = listeners) {
     let prevented = false;
     const event = {
       type,
@@ -79,11 +85,14 @@ function createStageHarness(extraOpts = {}) {
       preventDefault() { prevented = true; },
       ...props,
     };
-    emit(listeners, type, event);
+    emit(target, type, event);
     return { prevented };
   }
 
-  return { sent, input, dispatchKey };
+  return { sent, input, dispatchKey, softKeyboard,
+    dispatchTextKey: (type, props) => dispatchKey(type, props, textListeners),
+    dispatchText: (type, props = {}) => emit(textListeners, type, props),
+  };
 }
 
 test('hardwareKey forwards Chromium dead keys (keyCode 229, key === "Dead")', () => {
@@ -120,7 +129,7 @@ test('hardwareKey drops CJK IME Process/isComposing keydowns but never drops hel
 });
 
 test('hardwareKey forwards keystrokes injected by a local Vietnamese IME as text', async () => {
-  const { sent, dispatchKey } = createStageHarness();
+  const { sent, dispatchKey } = createStageHarness({ keyboardMode: () => 'browser' });
 
   // UniKey Telex "aa" -> "â": the first key is physical, then Backspace + VK_PACKET "â" are injected.
   dispatchKey('keydown', { code: 'KeyA', key: 'a', keyCode: 65 });
@@ -158,6 +167,67 @@ test('hardwareKey ignores codeless keys that are shortcuts, control characters, 
   await new Promise((resolve) => setTimeout(resolve, 0));
 
   assert.equal(sent.length, 0);
+});
+
+test('automatic and host modes warn once and suppress local IME replacement keys', () => {
+  for (const mode of ['auto', 'host']) {
+    let warnings = 0;
+    const { sent, dispatchKey } = createStageHarness({
+      keyboardMode: () => mode, onImeConflict: () => warnings++,
+    });
+    dispatchKey('keydown', { code: 'KeyA', key: 'a' });
+    dispatchKey('keyup', { code: 'KeyA', key: 'a' });
+    dispatchKey('keydown', { key: 'Backspace' });
+    dispatchKey('keydown', { key: 'â' });
+    assert.equal(warnings, 1);
+    assert.deepEqual(sent.map(e => e.type), ['key', 'key']);
+  }
+});
+
+test('browser mode commits Vietnamese composition once without forwarding physical letters', async () => {
+  const { sent, softKeyboard, dispatchTextKey, dispatchText } = createStageHarness({ keyboardMode: () => 'browser' });
+  assert.equal(dispatchTextKey('keydown', { code: 'KeyA', key: 'a' }).prevented, false);
+  dispatchText('compositionstart');
+  softKeyboard.value = '\u200btiếng Việt';
+  dispatchText('input', { isComposing: true });
+  assert.equal(sent.length, 0);
+  dispatchText('compositionend');
+  dispatchText('input', { isComposing: false, inputType: 'insertFromComposition' });
+  await new Promise(resolve => setTimeout(resolve, 5));
+  assert.deepEqual(sent, [{ type: 'text', text: 'tiếng Việt' }]);
+});
+
+test('automatic mode routes virtual text and physical keys separately on hybrid devices', () => {
+  const { sent, softKeyboard, dispatchTextKey, dispatchText } = createStageHarness();
+  assert.equal(dispatchTextKey('keydown', { code: 'KeyA', key: 'a' }).prevented, true);
+  dispatchTextKey('keyup', { code: 'KeyA', key: 'a' });
+  softKeyboard.value = '\u200bấ';
+  dispatchText('input', { isComposing: false });
+  assert.deepEqual(sent.map(e => e.type), ['key', 'key', 'text']);
+  assert.equal(sent[2].text, 'ấ');
+});
+
+test('browser mode cancels uncommitted composition on blur', async () => {
+  const { sent, softKeyboard, dispatchText } = createStageHarness({ keyboardMode: () => 'browser' });
+  dispatchText('compositionstart');
+  softKeyboard.value = '\u200btiế';
+  dispatchText('input', { isComposing: true });
+  dispatchText('blur');
+  dispatchText('compositionend');
+  dispatchText('input', { isComposing: false, inputType: 'insertFromComposition' });
+  await new Promise(resolve => setTimeout(resolve, 5));
+  assert.equal(sent.filter(e => e.type === 'text').length, 0);
+});
+
+test('browser mode keeps navigation physical and releases held shortcuts on blur', () => {
+  const { sent, dispatchTextKey, dispatchText } = createStageHarness({ keyboardMode: () => 'browser' });
+  assert.equal(dispatchTextKey('keydown', { code: 'ArrowLeft', key: 'ArrowLeft' }).prevented, true);
+  dispatchTextKey('keyup', { code: 'ArrowLeft', key: 'ArrowLeft' });
+  dispatchTextKey('keydown', { code: 'ControlLeft', key: 'Control', ctrlKey: true });
+  dispatchText('blur');
+  assert.deepEqual(sent.filter(e => e.type === 'key').map(e => [e.action, e.code]), [
+    ['down', 'ArrowLeft'], ['up', 'ArrowLeft'], ['down', 'ControlLeft'], ['up', 'ControlLeft'],
+  ]);
 });
 
 test('inputSender encodes IntlBackslash, IntlRo, and IntlYen into binary key frames', () => {

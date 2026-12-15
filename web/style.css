@@ -1371,6 +1371,22 @@ body.view-mode {
 #revealBar.visible:active {
   transform: translateX(-50%) translateY(1px) scale(1.04);
 }
+.keyboardModeControl {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 10px;
+}
+#keyboardMode {
+  max-width: 135px;
+  color: inherit;
+  background: #27272a;
+  border: 1px solid #52525b;
+  border-radius: 6px;
+  padding: 4px;
+  font: inherit;
+  font-size: 12px;
+}
 #softKeyboard {
   position: fixed;
   left: 0;

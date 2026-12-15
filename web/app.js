@@ -89,6 +89,20 @@ function startViewer() {
   const toolbar = $('toolbar');
   const panel = $('panel');
   let host, display, prefs, input, panels, transfer;
+  const keyboardModeControl = $('keyboardMode');
+  let keyboardMode = 'auto';
+  // Storage is already scoped to this host's origin; never include access tokens.
+  const keyboardPrefKey = 'tailremote.keyboardMode';
+  try { keyboardMode = localStorage.getItem(keyboardPrefKey) || 'auto'; } catch {}
+  if (!['auto', 'host', 'browser'].includes(keyboardMode)) keyboardMode = 'auto';
+  keyboardModeControl.value = keyboardMode;
+  keyboardModeControl.addEventListener('change', () => {
+    input?.releaseAll();
+    keyboardMode = keyboardModeControl.value;
+    try { localStorage.setItem(keyboardPrefKey, keyboardMode); } catch {}
+    transfer?.showToast(t(keyboardMode === 'browser' ? 'keyboard.browserHint' : 'keyboard.hostHint'), 7000);
+    stage.focus({ preventScroll: true });
+  });
   let hideTimer;
   let viewerHz = 60;
   let selectionGeneration = 0;
@@ -721,6 +735,15 @@ function startViewer() {
     stage,
     touchCursor: $('touchCursor'),
     softKeyboard: $('softKeyboard'),
+    keyboardMode: () => keyboardMode,
+    onImeConflict: () => transfer.showToast(t('keyboard.conflict'), 10000, {
+      actionLabel: t('keyboard.change'),
+      onAction: () => {
+        reveal(10000);
+        keyboardModeControl.focus();
+        try { keyboardModeControl.showPicker?.(); } catch {}
+      },
+    }),
     mode: () => prefs?.touch || 'trackpad',
     send: (data) => {
       if (display?.isWindow && !current?.videoReady) return false;

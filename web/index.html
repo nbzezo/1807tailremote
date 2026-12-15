@@ -225,6 +225,14 @@
           </svg>
         </button>
         <span class="divider" aria-hidden="true"></span>
+        <label class="keyboardModeControl">
+          <span data-i18n="keyboard.mode">Typing</span>
+          <select id="keyboardMode" aria-label="Typing mode" data-i18n-aria="keyboard.mode" data-i18n-title="keyboard.help">
+            <option value="auto" data-i18n="keyboard.auto">Automatic</option>
+            <option value="host" data-i18n="keyboard.host">Host keyboard</option>
+            <option value="browser" data-i18n="keyboard.browser">Browser text</option>
+          </select>
+        </label>
         <button id="full" aria-label="Toggle full screen" data-i18n-aria="toolbar.fullscreenAria">
           <svg class="icon icon-enter" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M2.5 5.75V2.5h3.25M10.25 2.5h3.25v3.25M13.5 10.25v3.25h-3.25M5.75 13.5H2.5v-3.25" />
