@@ -1,3 +1,4 @@
+#include "WindowSource.h"
 #include "DropTargetProbe.h"
 #include "HostInternal.h"
 #include "Service.h"
@@ -135,10 +136,13 @@ void registerSessionRoutes(http::Server& srv, bool isDirect, const bool& test,
                 }
             }
             auto outputs=available();
+            if (!test && displayID.starts_with("win-")) appendWindows(outputs);
             auto d=std::find_if(outputs.begin(),outputs.end(),[&](const auto& display){return display.id==displayID;});
             if(d==outputs.end()) return replyError(res, "Display unavailable", 404);
             targetDisplay = *d;
         }
+        if (targetDisplay.id.starts_with("win-") && IsWindowEnabled(targetDisplay.window))
+            SetForegroundWindow(targetDisplay.window);
         // Construct Session outside `mutex`.
         std::shared_ptr<Session> session = std::make_shared<Session>(rtc, targetDisplay, fps, cap, showCursor);
         if (!session->valid()) {
@@ -338,6 +342,7 @@ void registerSessionRoutes(http::Server& srv, bool isDirect, const bool& test,
             !parseFiniteDouble(r.get_param_value("y"), normY)) {
             return replyError(res, "Supply finite x and y coordinates.", 400);
         }
+        if (r.get_param_value("display").starts_with("win-")) return replyError(res, "Window drop unavailable", 400);
         handleDropTarget(normX, normY, r.get_param_value("display"), res);
     });
     srv.Post("/api/drop-target", [handleDropTarget](const Req& r, Res& res){
@@ -348,6 +353,7 @@ void registerSessionRoutes(http::Server& srv, bool isDirect, const bool& test,
             return replyError(res, "Supply finite x and y coordinates.", 400);
         }
         const std::string displayId = body["display"].isString() ? body.str("display") : "";
+        if (displayId.starts_with("win-")) return replyError(res, "Window drop unavailable", 400);
         handleDropTarget(body.num("x"), body.num("y"), displayId, res);
     });
     srv.Get("/api/clipboard", [&](const Req&, Res& res){
@@ -388,7 +394,7 @@ void registerSessionRoutes(http::Server& srv, bool isDirect, const bool& test,
                 const std::string displayId = body["display"].isString() ? body.str("display") : "";
                 bool pasted = false;
                 if (std::isfinite(normX) && std::isfinite(normY)) {
-                    pasted = pasteAtDropPoint(normX, normY, resolveDisplayBounds(displayId));
+                    pasted = !displayId.starts_with("win-") && pasteAtDropPoint(normX, normY, resolveDisplayBounds(displayId));
                 }
                 auto doc = MutJsonDoc::object();
                 doc.root().set("pasted", pasted);

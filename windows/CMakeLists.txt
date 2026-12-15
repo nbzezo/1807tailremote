@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.24)
 set(TAILREMOTE_VERSION "2.0.0" CACHE STRING "Release version (e.g. 1.0.2 or v1.0.2)")
 string(REGEX REPLACE "^[vV]" "" _tv_ver "${TAILREMOTE_VERSION}")
-set(TAILREMOTE_UPDATE_MANIFEST_URL "" CACHE STRING
+set(TAILREMOTE_UPDATE_MANIFEST_URL "https://github.com/nbzezo/1807tailremote/releases/latest/download/latest.json" CACHE STRING
   "HTTPS URL of the latest.json update manifest this build trusts; empty disables update checks")
 if(TAILREMOTE_UPDATE_MANIFEST_URL AND NOT TAILREMOTE_UPDATE_MANIFEST_URL MATCHES "^https://[^\" ]+$")
   message(FATAL_ERROR "TAILREMOTE_UPDATE_MANIFEST_URL must be an https:// URL without quotes or spaces")
@@ -199,7 +199,7 @@ if(TAILREMOTE_BUILD_TESTS)
   if(MSVC)
     target_link_options(test_input PRIVATE $<$<NOT:$<CONFIG:Debug>>:/NODEFAULTLIB:libucrt.lib>)
   endif()
-  target_link_libraries(test_input PRIVATE $<$<NOT:$<CONFIG:Debug>>:ucrt.lib> user32)
+  target_link_libraries(test_input PRIVATE $<$<NOT:$<CONFIG:Debug>>:ucrt.lib> user32 dwmapi)
   add_test(NAME test_input COMMAND test_input)
 
   if(MSVC)

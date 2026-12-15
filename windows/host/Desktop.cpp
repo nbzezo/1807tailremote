@@ -1274,7 +1274,7 @@ CaptureResult Desktop::captureFrame(unsigned timeout, bool showCursor, std::stri
     auto convertFrame = [this, &sizeMismatch, &convertFailed, err](ID3D11Texture2D* texture, auto size) {
         D3D11_TEXTURE2D_DESC desc{};
         texture->GetDesc(&desc);
-        if ((monitorCapture_ && (size.Width != bounds_.right - bounds_.left || size.Height != bounds_.bottom - bounds_.top)) ||
+        if ((size.Width != bounds_.right - bounds_.left || size.Height != bounds_.bottom - bounds_.top) ||
             int(desc.Width) != (bounds_.right - bounds_.left) || int(desc.Height) != (bounds_.bottom - bounds_.top)) {
             sizeMismatch = true;
             return;

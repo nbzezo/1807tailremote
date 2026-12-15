@@ -74,6 +74,13 @@ app="$PWD/.build/TailRemote.app"
 rm -rf "$app/Contents/Frameworks"
 mkdir -p "$app/Contents/"{MacOS,Resources,Library/LaunchDaemons}
 cp Packaging/Info.plist "$app/Contents/Info.plist"
+if [[ -n "${TAILREMOTE_UPDATE_MANIFEST_URL:-}" ]]; then
+    if [[ ! "$TAILREMOTE_UPDATE_MANIFEST_URL" =~ ^https://[^\"[:space:]]+$ ]]; then
+        echo 'TAILREMOTE_UPDATE_MANIFEST_URL must be an HTTPS URL without quotes or spaces' >&2
+        exit 2
+    fi
+    /usr/libexec/PlistBuddy -c "Set :TailRemoteUpdateManifestURL $TAILREMOTE_UPDATE_MANIFEST_URL" "$app/Contents/Info.plist"
+fi
 rm -f "$app/Contents/Resources/Assets.car"
 cp Packaging/TailRemote.icns "$app/Contents/Resources/"
 cp Packaging/com.reddawn.tailremote.daemon.plist "$app/Contents/Library/LaunchDaemons/"

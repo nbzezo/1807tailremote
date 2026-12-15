@@ -8,8 +8,8 @@
 namespace tv::updater {
 
 // Update manifest this build trusts, fixed at configure time with
-// -DTAILREMOTE_UPDATE_MANIFEST_URL=https://.../latest.json. Empty (the default) turns update checks
-// off, so a fork's own build is never replaced by another publisher's release.
+// -DTAILREMOTE_UPDATE_MANIFEST_URL=https://.../latest.json. An explicit empty URL
+// turns update checks off. CMake defaults to this fork's GitHub Releases.
 #ifndef TAILREMOTE_UPDATE_MANIFEST_URL
 #define TAILREMOTE_UPDATE_MANIFEST_URL ""
 #endif

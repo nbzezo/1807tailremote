@@ -250,24 +250,29 @@ export function installPanels({
     const renderDisplayList = (hostData) => {
       const nodes = [el('div', t('panel.displays'), 'sectionLabel first')];
       const activeDisplay = getDisplay();
-      for (const d of hostData.displays || []) {
+      const windows = hostData.windows || [];
+      for (const d of [...(hostData.displays || []), ...windows]) {
+        if (d === windows[0]) nodes.push(el('div', document.documentElement.lang.startsWith('vi') ? 'Cửa sổ' : 'Windows', 'sectionLabel'));
         const isCurrent = d.id === activeDisplay?.id;
         const row = el('div', null, 'displayRow' + (isCurrent ? ' active' : ''));
         const main = el('button', null, 'displayRowMain');
         main.type = 'button';
-        main.disabled = isCurrent;
+        main.disabled = isCurrent && !d.isWindow;
+        main.title = d.name;
         main.setAttribute('aria-pressed', isCurrent ? 'true' : 'false');
         const check = el('span', isCurrent ? '✓' : '', 'rowCheck');
         check.setAttribute('aria-hidden', 'true');
         const info = el('span', null, 'rowInfo');
         const scaleText = Number((d.pixelWidth / d.width).toFixed(2)) + '×';
+        const owner = windows.find((item) => item.id === d.owner);
+        const detail = [owner?.name, 'PID ' + d.id.split('-')[1], d.width + ' × ' + d.height].filter(Boolean).join(' · ');
         info.append(
           el('span', d.name, 'rowTitle'),
-          el('span', `${d.width} × ${d.height} · ${scaleText}`, 'rowMeta'),
+          el('span', d.isWindow ? detail : `${d.width} × ${d.height} · ${scaleText}`, 'rowMeta'),
         );
         main.append(check, info);
         main.onclick = () => {
-          if (d.id === getDisplay()?.id) return;
+          if (!d.isWindow && d.id === getDisplay()?.id) return;
           closePanel();
           selectDisplay(d, true);
         };
@@ -361,7 +366,7 @@ export function installPanels({
     // Render cached displays immediately on open.
     renderDisplayList(hostSnapshot);
 
-    const showModes = !phoneViewer && hostSnapshot.displayModes !== false;
+    const showModes = !getDisplay()?.isWindow && !phoneViewer && hostSnapshot.displayModes !== false;
     let modeHost = null;
     const renderModeControls = (hostData) => {
       if (!modeHost || !showModes) return;
@@ -410,7 +415,7 @@ export function installPanels({
           },
         );
       }
-      if (getHost()?.platform === 'windows' && !getDisplay()?.isVirtual) {
+      if (getHost()?.platform === 'windows' && !getDisplay()?.isVirtual && !getDisplay()?.isWindow) {
         const autoFitRow = segmentedField(
           controlsBox,
           t('panel.autoFit'),
@@ -435,6 +440,7 @@ export function installPanels({
     const generation = getSelectionGeneration();
     const listSignature = (h) =>
       JSON.stringify([
+        h.windows,
         h.virtualDisplays !== false,
         (h.displays || []).map((d) => [d.id, d.name, d.width, d.height, d.pixelWidth, d.pixelHeight, Boolean(d.isVirtual), Boolean(d.canRestore)]),
       ]);
@@ -442,7 +448,7 @@ export function installPanels({
 
     let latestHost;
     try {
-      latestHost = await api('/api/status');
+      latestHost = await api(hostSnapshot.platform === 'windows' ? '/api/status?windows=1' : '/api/status');
       if (!isSelectionCurrent(generation)) return;
       setHost(latestHost);
     } catch (error) {

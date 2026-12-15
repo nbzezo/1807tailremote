@@ -1,3 +1,4 @@
+#include "WindowSource.h"
 #include "RtcMedia.h"
 #include <roapi.h>
 #include <algorithm>
@@ -33,6 +34,14 @@ VideoPipeline::VideoPipeline(Display display,
         const auto epoch = std::chrono::steady_clock::now();
 
         auto refreshDisplay = [&]() -> bool {
+            if (currentDisplay.id.starts_with("win-")) {
+                RECT frame{};
+                if (windowId(currentDisplay.window) != currentDisplay.id ||
+                    !windowFrame(currentDisplay.window, frame)) return false;
+                currentDisplay.bounds = frame;
+                if (onBoundsChanged) onBoundsChanged(frame);
+                return true;
+            }
             if (currentDisplay.window) return true;
             for (const auto& d : displays()) {
                 if (d.id == currentDisplay.id) {
@@ -135,7 +144,11 @@ VideoPipeline::VideoPipeline(Display display,
                     if (onBoundsChanged) onBoundsChanged(currentDisplay.bounds);
                     switchCv_.notify_all();
                 } else {
-                    desktop = Desktop::create(currentDisplay, &iterErr);
+                    if (currentDisplay.id.starts_with("win-") && !refreshDisplay()) {
+                        iterErr = "Window unavailable";
+                    } else {
+                        desktop = Desktop::create(currentDisplay, &iterErr);
+                    }
                     if (!desktop) {
                         iterFailed = true;
                     }

@@ -102,7 +102,9 @@ final class AppUpdater {
     static let shared = AppUpdater()
     static let didChangeNotification = Notification.Name("TailRemoteAppUpdaterDidChange")
 
-    static let manifestURL = URL(string: "https://updates.tailremote.com/latest.json")!
+    static let manifestURL = URL(string:
+        Bundle.main.object(forInfoDictionaryKey: "TailRemoteUpdateManifestURL") as? String
+            ?? "https://github.com/nbzezo/1807tailremote/releases/latest/download/latest.json")!
 
     enum State: Equatable {
         case idle

@@ -12,13 +12,13 @@ Use PowerShell, CMake 3.24+, Visual Studio 2022 C++ Build Tools with the target 
 
 ### Automatic updates
 
-A build only checks for updates when it is given the HTTPS URL of a `latest.json` manifest at build time; without one, update checks are off and the tray hides **Check for Updates…**. This keeps a self-built copy from being replaced by someone else's release.
+Builds default to this fork's GitHub Releases manifest: `https://github.com/nbzezo/1807tailremote/releases/latest/download/latest.json`. Pass `-UpdateManifestUrl` to choose another HTTPS manifest, or an explicit empty string to disable update checks and hide **Check for Updates…**.
 
 ```powershell
 .\windows\build.ps1 -Architecture x64 -UpdateManifestUrl https://updates.example.com/latest.json
 ```
 
-`build.ps1` also reads the `TAILREMOTE_UPDATE_MANIFEST_URL` environment variable, and the release workflow passes the repository variable of the same name. The manifest format is produced by `scripts/generate-latest-json.mjs`.
+`build.ps1` also reads the `TAILREMOTE_UPDATE_MANIFEST_URL` environment variable, and the release workflow derives the URL from the current GitHub repository. The manifest format is produced by `scripts/generate-latest-json.mjs`.
 
 No MSYS2, MinGW, or FFmpeg toolchain is required - hardware encoding uses native Windows Media Foundation directly with zero third-party DLLs, and media transport uses the in-tree C TailRTC core.
 

@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <mutex>
 #include <string_view>
+#include <string>
 
 namespace tv {
 class Input {
@@ -11,6 +12,10 @@ public:
 
     explicit Input(RECT bounds, InputSink sink = nullptr, void* sinkCtx = nullptr)
         : bounds_(bounds), sink_(sink), sinkCtx_(sinkCtx) {}
+    void targetWindow(HWND window, const std::string& id) {
+        window_ = window;
+        windowId_ = id;
+    }
     void setBounds(RECT bounds) { std::lock_guard lock(mutex_); bounds_ = bounds; }
     void receive(std::string_view message);
     void receiveBinary(const uint8_t* data, size_t len);
@@ -21,6 +26,10 @@ private:
     void sendKey(uint8_t encoded, bool up);
     void handleKey(std::string_view code, bool down);
 
+    bool ready();
+    bool pointerAllowed_ = false;
+    HWND window_{};
+    std::string windowId_;
     RECT bounds_;
     InputSink sink_ = nullptr;
     void* sinkCtx_ = nullptr;

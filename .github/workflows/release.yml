@@ -20,7 +20,7 @@ on:
       publish_cloudflare:
         description: 'Upload fallback binaries to R2 and deploy latest.json to Cloudflare Pages'
         type: boolean
-        default: true
+        default: false
       draft:
         description: 'Create GitHub Release as a draft (e.g. before swapping in signed Windows binaries)'
         type: boolean
@@ -57,6 +57,8 @@ jobs:
     if: needs.meta.outputs.signing_policy == 'release-signing'
     needs: meta
     runs-on: macos-26
+    env:
+      TAILREMOTE_UPDATE_MANIFEST_URL: https://github.com/${{ github.repository }}/releases/latest/download/latest.json
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
@@ -222,8 +224,7 @@ jobs:
       - name: Build and package Windows x64
         shell: pwsh
         env:
-          # Repository variable; leave unset to ship builds with update checks turned off.
-          TAILREMOTE_UPDATE_MANIFEST_URL: ${{ vars.TAILREMOTE_UPDATE_MANIFEST_URL }}
+          TAILREMOTE_UPDATE_MANIFEST_URL: https://github.com/${{ github.repository }}/releases/latest/download/latest.json
         run: |
           ./windows/release.ps1 -Architecture x64 -Version "${{ needs.meta.outputs.version }}"
 
@@ -415,13 +416,13 @@ jobs:
               echo "::error::Release tag ${{ needs.meta.outputs.tag }} points to $TAG_SHA; expected $GITHUB_SHA."
               exit 1
             fi
-            gh release upload "${{ needs.meta.outputs.tag }}" release-artifacts/* latest-aliases/* --clobber
+            gh release upload "${{ needs.meta.outputs.tag }}" release-artifacts/* latest-aliases/* updates-site/latest.json --clobber
           else
             EXTRA_FLAG="--latest"
             if [[ "${{ inputs.draft }}" == "true" ]]; then
               EXTRA_FLAG="--draft"
             fi
-            gh release create "${{ needs.meta.outputs.tag }}" release-artifacts/* latest-aliases/* \
+            gh release create "${{ needs.meta.outputs.tag }}" release-artifacts/* latest-aliases/* updates-site/latest.json \
             --title "TailRemote ${{ needs.meta.outputs.tag }}" \
             --target "$GITHUB_SHA" \
             --notes-file release-notes.txt \

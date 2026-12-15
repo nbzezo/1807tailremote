@@ -1,4 +1,5 @@
 #include "../host/Input.h"
+#include "../host/WindowSource.h"
 
 #include <cstdint>
 #include <cstdio>
@@ -81,6 +82,21 @@ void assertScanKey(Input& input, RecordedSink& sink, std::string_view code, WORD
     CHECK(sink.events[1].ki.wVk == 0);
     CHECK(sink.events[1].ki.wScan == expectedScan);
     CHECK(sink.events[1].ki.dwFlags == (baseFlags | KEYEVENTF_KEYUP));
+}
+
+void testUnavailableWindow() {
+    RecordedSink sink;
+    Input input({0, 0, 640, 480}, RecordedSink::callback, &sink);
+    input.targetWindow(HWND_MESSAGE, "win-invalid");
+    input.receive(makeJsonKey(true, "KeyA"));
+    input.receive(R"({"type":"text","text":"private"})");
+    input.receive(R"({"type":"pointer","action":"down","button":0,"x":0.5,"y":0.5})");
+    auto key = makeBinaryKey(true, "Enter");
+    input.receiveBinary(key.data(), key.size());
+    const uint8_t click[11] = {2};
+    input.receiveBinary(click, sizeof(click));
+    input.release();
+    CHECK(sink.events.empty());
 }
 
 void testScanCodeMapping() {
@@ -389,6 +405,42 @@ void liveTap(Input& input, std::string_view code, bool useBinary = false) {
     pumpMessages(30);
 }
 
+void testWindowRouting() {
+    HWND main = CreateWindowExW(0, L"STATIC", L"Window test", WS_POPUP | WS_VISIBLE,
+        60, 60, 240, 160, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
+    CHECK(main);
+    SetForegroundWindow(main);
+    SetFocus(main);
+    pumpMessages(100);
+    RECT frame{};
+    CHECK(windowFrame(main, frame));
+    RecordedSink sink;
+    Input input(frame, RecordedSink::callback, &sink);
+    input.targetWindow(main, windowId(main));
+    input.receive(makeJsonKey(true, "KeyA"));
+    input.receive(makeJsonKey(false, "KeyA"));
+    CHECK(sink.events.size() == 2);
+    sink.clear();
+
+    HWND dialog = CreateWindowExW(0, L"STATIC", L"Dialog test", WS_POPUP | WS_VISIBLE,
+        80, 80, 160, 100, main, nullptr, GetModuleHandleW(nullptr), nullptr);
+    CHECK(dialog);
+    SetForegroundWindow(dialog);
+    SetFocus(dialog);
+    pumpMessages(100);
+    CHECK(GetForegroundWindow() == dialog);
+    input.receive(makeJsonKey(true, "KeyB"));
+    input.receive(R"({"type":"pointer","action":"down","button":0,"x":0.5,"y":0.5})");
+    CHECK(sink.events.empty());
+    CHECK(windowFrame(dialog, frame));
+    Input popup(frame, RecordedSink::callback, &sink);
+    popup.targetWindow(dialog, windowId(dialog));
+    popup.receive(R"({"type":"text","text":"a"})");
+    CHECK(sink.events.size() == 2);
+    DestroyWindow(dialog);
+    DestroyWindow(main);
+}
+
 void testLiveSendInput() {
     WNDCLASSW wc{};
     wc.lpfnWndProc = liveWndProc;
@@ -507,6 +559,8 @@ void testLiveSendInput() {
 } // namespace
 
 int main(int argc, char** argv) {
+    if (argc > 1 && std::strcmp(argv[1], "--window") == 0) testWindowRouting();
+    testUnavailableWindow();
     testScanCodeMapping();
     testHeldKeysRepeatReleaseAndMalformed();
     testLayoutTranslationMatrix();

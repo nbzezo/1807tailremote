@@ -8,7 +8,7 @@ Windows change to mirror where one exists. None of these items changes runtime p
 
 | # | Item | Where | Windows reference |
 | :-- | :-- | :-- | :-- |
-| M1 | Update manifest URL is hard-coded to the upstream server; a self-built fork is replaced by the upstream release on its first auto-update, and an ad-hoc-signed build (no Team ID) accepts any validly signed app. Make the URL a build setting, empty by default, and hide update UI when empty. | `macos/Sources/TailRemote/Updater.swift:105` | `windows/host/Updater.h` (`kManifestUrl`, `updatesEnabled()`), `windows/CMakeLists.txt` |
+| M1 | Update source now uses this fork's GitHub Releases and supports a build-time override. Remaining: an ad-hoc-signed build (no Team ID) accepts any validly signed app; tighten publisher verification. | `macos/Sources/TailRemote/Updater.swift:105` | `windows/host/Updater.h` (`kManifestUrl`, `updatesEnabled()`), `windows/CMakeLists.txt` |
 | M2 | No `Content-Security-Policy` on `index.html`. Add the same policy with a per-response script nonce on every `<script>` tag. | `macos/Sources/TailRemote/Server.swift` (index route) | `windows/host/HostRoutes.cpp` (`addScriptNonce`, `indexContentSecurityPolicy`) |
 | M3 | Direct Network cookie uses `SameSite=Lax`; Windows and Linux use `Strict`. | `Server.swift:420` | `windows/host/Host.cpp` (`makeDirectCookie`) |
 | M4 | Direct token re-checked with `==` instead of `DirectNetworkConfig.constantTimeEqual`. Already behind the cookie check, so low risk; fix for consistency. | `macos/Sources/TailRemote/HostController.swift:272` | — |

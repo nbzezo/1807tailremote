@@ -1993,3 +1993,19 @@ body.touch-mode #viewer:has(#mouseDock:not([hidden])) #transferStack {
   #panelContent button, #panelContent select, #dockKeyboard, #keyBar button,
   #connection button { min-height: 44px; min-width: 44px; }
 }
+
+#windowNotice {
+  position: fixed;
+  z-index: 90;
+  top: max(12px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 88vw;
+  padding: 10px 16px;
+  border-radius: 16px;
+  background: #193657;
+  color: white;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}

@@ -43,6 +43,7 @@ Session::Session(Rtc& rtc, Display display, int fps, int maxBitrate, bool showCu
       fps_(fps), maxBitrate_(maxBitrate), maxBitrateAtomic_(maxBitrate),
       lastTargetBitrate_(std::min(4000000, std::max(300000, maxBitrate))),
       displayId_(display_.id) {
+    if (display_.id.starts_with("win-")) input_.targetWindow(display_.window, display_.id);
     double width = display_.bounds.right - display_.bounds.left;
     double height = display_.bounds.bottom - display_.bounds.top;
     stats->captureFps.store(fps, std::memory_order_relaxed);
@@ -346,7 +347,7 @@ bool Session::switchDisplay(Display display, std::optional<int> fps, std::option
         std::lock_guard vlock(videoMutex_);
         vp = video_.get();
     }
-    if (!vp) return false;
+    if (!vp || display_.id.starts_with("win-") || display.id.starts_with("win-")) return false;
 
     const int prevFps = fps_;
     const int prevCap = maxBitrate_;

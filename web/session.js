@@ -369,6 +369,7 @@ export function initSession({
       const markFirstFrameReady = () => {
         if (firstFrameReady) return;
         firstFrameReady = true;
+        session.videoReady = true;
         clearFirstFrameWatchdog(session, true);
         const acknowledge = () => session.sendRaw('video-ready');
         if (channel.readyState === 'open') acknowledge();

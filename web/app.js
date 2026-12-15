@@ -330,6 +330,8 @@ function startViewer() {
     const generation = beginSelection();
     panels?.closePanel();
     stopSession();
+    clearTimeout(windowTimer);
+    $('windowNotice').hidden = true;
     display = null;
     syncCursorBaked();
     prefs = null;
@@ -352,6 +354,13 @@ function startViewer() {
         location.pathname.split('/')[1] === 'display'
           ? decodeURIComponent(location.pathname.split('/')[2] || '')
           : null;
+      if (routeID?.startsWith('win-')) {
+        const result = await api('/api/status?windows=1');
+        if (!isSelectionCurrent(generation)) return;
+        const source = result.windows?.find((item) => item.id === routeID);
+        if (!source) throw new Error(t('conn.displayGone'));
+        return await selectDisplay(source, false, generation);
+      }
       const id = routeID ?? localStorage.getItem('tailremote.lastDisplay');
       let next = host.displays.find((d) => d.id === id);
       const fellBackFromRoute = Boolean(routeID && !next);
@@ -379,6 +388,34 @@ function startViewer() {
     }
   }
 
+  let windowTimer;
+  function watchWindow(source) {
+    clearTimeout(windowTimer);
+    const notice = $('windowNotice');
+    notice.hidden = true;
+    if (!source.isWindow) return;
+    const vi = document.documentElement.lang.startsWith('vi');
+    async function check() {
+      if (display !== source) return;
+      try {
+        const { windows = [] } = await api('/api/status?windows=only');
+        if (display !== source) return;
+        const selected = windows.find((item) => item.id === source.id);
+        const dialog = windows.find((item) => item.owner === source.id && item.active);
+        const parent = windows.find((item) => item.id === source.owner);
+        const target = dialog || (!selected?.active && parent?.active ? parent : selected);
+        notice.hidden = Boolean(selected?.active && !dialog);
+        notice.textContent = target ? (vi ? 'Chuyển tới ' : 'Switch to ') + target.name
+          : (vi ? 'Cửa sổ đã đóng hoặc thu nhỏ · Chọn lại' : 'Window closed or minimized · Choose another');
+        notice.onclick = () => target ? selectDisplay(target, true) : $('displayButton').click();
+      } catch {
+        // Retry while the session is still selected.
+      }
+      if (display === source) windowTimer = setTimeout(check, 1200);
+    }
+    windowTimer = setTimeout(check, 700);
+  }
+
   async function selectDisplay(next, push, generation = beginSelection(), matchViewer = true) {
     if (!isSelectionCurrent(generation)) return;
     await viewerHzReady;
@@ -401,7 +438,7 @@ function startViewer() {
           // Keep current virtual mode if the host cannot apply this geometry.
         }
       }
-    } else if (!next.isVirtual && matchViewer && viewIsFit(next.id)) {
+    } else if (!next.isWindow && !next.isVirtual && matchViewer && viewIsFit(next.id)) {
       // Pick the monitor mode that best fills this window before the stream starts, so no
       // reconnect is needed. The host puts the original mode back when the last viewer leaves.
       const fitted = await fitDisplayToViewer({
@@ -413,6 +450,7 @@ function startViewer() {
       if (fitted?.id === next.id) next = fitted;
     }
     if (!isSelectionCurrent(generation)) return;
+    if (current && (next.isWindow || display?.isWindow)) stopSession();
     const prevSession = current;
     const prevCodec = prefs?.codec;
     display = next;
@@ -432,7 +470,9 @@ function startViewer() {
     prefs.fps = streamMode(prefs).fps;
     const hostCodecs = Array.isArray(host.codecs) ? host.codecs : [];
     if (prefs.codec !== 'auto' && !hostCodecs.includes(prefs.codec)) prefs.codec = 'auto';
-    localStorage.setItem('tailremote.lastDisplay', display.id);
+    if (display.isWindow) prefs.view = 'fit';
+    else localStorage.setItem('tailremote.lastDisplay', display.id);
+    watchWindow(display);
     const path = '/display/' + encodeURIComponent(display.id);
     if (push) history.pushState(null, '', path);
     else if (location.pathname !== path) history.replaceState(null, '', path);
@@ -441,6 +481,10 @@ function startViewer() {
         ? host.name + ' · ' + display.name + ' · TailRemote'
         : host.name + ' · TailRemote';
     if (!touchViewer) zoom.setViewMode(prefs.view);
+    else if (display.isWindow && zoom.viewport) {
+      const rect = zoom.viewport;
+      zoom.zoomAt(1, { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
+    }
     setLabel('displayButton', display.name);
     $('displayButton').title = t('toolbar.displayTitle');
     refreshBadges();
@@ -483,13 +527,14 @@ function startViewer() {
         if (!isSelectionCurrent(generation)) return;
       }
     }
-    stopSession();
+    if (current) stopSession();
     await connect();
   }
 
   function createDisplayConfigHandler(session) {
     return async () => {
       if (current !== session) return;
+      if (display?.isWindow) return;
       const gen = selectionGeneration;
       try {
         const status = await api('/api/status');
@@ -568,7 +613,7 @@ function startViewer() {
   async function refitToViewer(force = false) {
     const size = stage.clientWidth + 'x' + stage.clientHeight;
     const session = current;
-    if ((!force && size === lastFitSize) || !display || display.isVirtual || !viewIsFit(display.id)) return;
+    if ((!force && size === lastFitSize) || !display || display.isWindow || display.isVirtual || !viewIsFit(display.id)) return;
     if (!session?.id || session.pc?.connectionState !== 'connected' || hostUpdating) return;
     lastFitSize = size;
     const generation = getSelectionGeneration();
@@ -677,7 +722,10 @@ function startViewer() {
     touchCursor: $('touchCursor'),
     softKeyboard: $('softKeyboard'),
     mode: () => prefs?.touch || 'trackpad',
-    send: (data) => current?.sendInput(data) ?? false,
+    send: (data) => {
+      if (display?.isWindow && !current?.videoReady) return false;
+      return current?.sendInput(data) ?? false;
+    },
     cancelPending: () => current?.sendInput.cancelPending?.(),
     onBeforePaste: transfer.syncClipboardBeforePaste,
     onRemoteClipboardAction: transfer.noteRemoteClipboardAction,

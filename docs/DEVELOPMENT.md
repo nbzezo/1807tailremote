@@ -4,6 +4,23 @@ This document covers building TailRemote from source, signing/notarizing macOS r
 
 ---
 
+## Updates for this fork
+
+Windows and macOS builds default to `https://github.com/nbzezo/1807tailremote/releases/latest/download/latest.json`.
+Set `TAILREMOTE_UPDATE_MANIFEST_URL` before building to override the HTTPS manifest URL;
+Windows also accepts `-UpdateManifestUrl` (an explicit empty value disables Windows checks).
+macOS embeds the URL in the packaged app's Info.plist before signing.
+
+Run the Release workflow with a new version and the existing `release-signing` policy.
+It builds with the current GitHub repository's manifest URL and uploads `latest.json`
+alongside the installers. Publish a public, stable release to make it available to clients;
+drafts are not an update channel. Existing signing requirements still apply.
+The manifest contains only this repository's versioned GitHub asset URLs and SHA-256 hashes.
+Cloudflare publication is optional and off by default; clients do not use it as a fallback.
+
+Install a build with the new source manually once on machines running older builds.
+Subsequent checks and upgrades use this fork. Linux package management is unchanged.
+
 ## Build from Source
 
 ### macOS

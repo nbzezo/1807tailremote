@@ -1,3 +1,4 @@
+#include "WindowSource.h"
 #include "Input.h"
 #include "DesktopSync.h"
 #include <algorithm>
@@ -100,7 +101,44 @@ LONG normCoord(double norm, LONG lo, LONG hi, int origin, int extent) {
     return LONG(std::clamp((pixel - GetSystemMetrics(origin)) * 65535. / std::max(1, GetSystemMetrics(extent) - 1), 0., 65535.));
 }
 }
+bool Input::ready() {
+    if (!window_) return true;
+    RECT frame{};
+    GUITHREADINFO gui{sizeof(GUITHREADINFO)};
+    if (GetForegroundWindow() != window_ || !IsWindowEnabled(window_) ||
+        windowId(window_) != windowId_ || !windowFrame(window_, frame) ||
+        !GetGUIThreadInfo(0, &gui) || gui.hwndActive != window_ ||
+        (gui.hwndFocus && GetAncestor(gui.hwndFocus, GA_ROOT) != window_) ||
+        (gui.hwndCapture && GetAncestor(gui.hwndCapture, GA_ROOT) != window_) ||
+        frame.right - frame.left != bounds_.right - bounds_.left ||
+        frame.bottom - frame.top != bounds_.bottom - bounds_.top) return false;
+    bounds_ = frame;
+    return true;
+}
+
 void Input::sendInputs(UINT count, INPUT* events) {
+    if (window_) {
+        const bool mouseEvent = events->type == INPUT_MOUSE;
+        const DWORD flags = events->mi.dwFlags;
+        const bool release = count == 1 && (mouseEvent
+            ? (flags & (MOUSEEVENTF_LEFTUP | MOUSEEVENTF_RIGHTUP | MOUSEEVENTF_MIDDLEUP)) != 0
+            : (events->ki.dwFlags & KEYEVENTF_KEYUP) != 0);
+        if (!release && !ready()) return;
+        if (mouseEvent && !release) {
+            POINT point{};
+            if (flags & MOUSEEVENTF_MOVE) {
+                point.x = GetSystemMetrics(SM_XVIRTUALSCREEN) + MulDiv(events->mi.dx, GetSystemMetrics(SM_CXVIRTUALSCREEN) - 1, 65535);
+                point.y = GetSystemMetrics(SM_YVIRTUALSCREEN) + MulDiv(events->mi.dy, GetSystemMetrics(SM_CYVIRTUALSCREEN) - 1, 65535);
+                pointerAllowed_ = PtInRect(&bounds_, point) && GetAncestor(WindowFromPoint(point), GA_ROOT) == window_;
+                if (!pointerAllowed_) return;
+            } else if (!pointerAllowed_ || !GetCursorPos(&point) || !PtInRect(&bounds_, point) ||
+                       GetAncestor(WindowFromPoint(point), GA_ROOT) != window_) return;
+        }
+        if (!sink_) {
+            SendInput(count, events, sizeof(INPUT));
+            return;
+        }
+    }
     if (sink_) {
         sink_(sinkCtx_, count, events);
         return;
@@ -148,6 +186,8 @@ void Input::receiveBinary(const uint8_t* data, size_t len) {
     const uint8_t tag = data[0];
     std::lock_guard lock(mutex_);
     if (!sink_) syncDesktop();
+    if (window_ && (tag == 1 || tag == 2 || tag == 3)) pointerAllowed_ = false;
+    if (!ready() && tag != 3 && tag != 6) return;
     switch (tag) {
     case 0x01: { // mousemove: type(u8=1), mods(u8), x(u16), y(u16), seq(u32)
         if (len != 10) return;
@@ -182,6 +222,7 @@ void Input::receiveBinary(const uint8_t* data, size_t len) {
             normCoord(static_cast<double>(xRaw) / 65535.0, bounds_.left, bounds_.right, SM_XVIRTUALSCREEN, SM_CXVIRTUALSCREEN),
             normCoord(static_cast<double>(yRaw) / 65535.0, bounds_.top, bounds_.bottom, SM_YVIRTUALSCREEN, SM_CYVIRTUALSCREEN));
         const uint8_t mask = static_cast<uint8_t>(1u << button);
+        if (tag == 0x02 && window_ && !pointerAllowed_) return;
         if (tag == 0x02 && !(buttons_ & mask)) { buttons_ |= mask; mouse(downFlags[button]); }
         if (tag == 0x03 && (buttons_ & mask)) { buttons_ &= static_cast<uint8_t>(~mask); mouse(upFlags[button]); }
         break;
@@ -227,6 +268,7 @@ void Input::receive(std::string_view message) {
     if (!sink_) syncDesktop();
     auto type = e.str("type");
     auto action = e.str("action");
+    if (!ready() && action != "up") return;
     if (type == "key") {
         if (action == "down" || action == "up") {
             handleKey(e.str("code"), action == "down");
@@ -273,6 +315,7 @@ void Input::receive(std::string_view message) {
             if (button < 0 || button > 2) return;
             unsigned btn = static_cast<unsigned>(button);
             const uint8_t mask = static_cast<uint8_t>(1u << btn);
+            if (action == "down" && window_ && !pointerAllowed_) return;
             if (action == "down" && !(buttons_ & mask)) { buttons_ |= mask; mouse(downFlags[btn]); }
             if (action == "up" && (buttons_ & mask)) { buttons_ &= static_cast<uint8_t>(~mask); mouse(upFlags[btn]); }
         }

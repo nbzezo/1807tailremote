@@ -1,3 +1,4 @@
+#include "WindowSource.h"
 #include "HostInternal.h"
 #include "I18n.h"
 #include "DisplayModes.h"
@@ -226,6 +227,24 @@ void registerCommonRoutes(http::Server& srv, bool isDirect, const bool& test,
         auto payload = doc.root();
         const bool hostLocal = !isDirect && local(r);
         auto outputs = available();
+        const auto windowQuery = r.get_param_value("windows");
+        if (!test && (windowQuery == "1" || windowQuery == "only")) {
+            auto rows = payload.addArr("windows");
+            auto sources = outputs;
+            appendWindows(sources);
+            for (const auto& d : sources) {
+                if (!d.window) continue;
+                int w = d.bounds.right - d.bounds.left, h = d.bounds.bottom - d.bounds.top;
+                char title[2048]{};
+                WideCharToMultiByte(CP_UTF8, 0, d.name.c_str(), -1, title, sizeof(title), nullptr, nullptr);
+                HWND owner = GetWindow(d.window, GW_OWNER);
+                rows.pushObj().set("id", d.id).set("name", title).set("isWindow", true)
+                    .set("owner", owner ? windowId(owner) : std::string{})
+                    .set("active", GetForegroundWindow() == d.window)
+                    .set("width", w).set("height", h).set("pixelWidth", w).set("pixelHeight", h);
+            }
+        }
+        if (windowQuery == "only") return doc;
         // Read settings.json before taking the host mutex.
         const std::string langPref = languagePreference();
         const std::string lang = i18n::resolveLanguage(langPref);

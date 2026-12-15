@@ -6,8 +6,8 @@ param(
     [switch]$Tests,
     [switch]$UnitTests,
     [switch]$HttpTests,
-    # HTTPS latest.json this build may update from; empty (default) disables update checks.
-    [string]$UpdateManifestUrl=$env:TAILREMOTE_UPDATE_MANIFEST_URL
+    # HTTPS latest.json this build may update from; explicit empty disables update checks.
+    [string]$UpdateManifestUrl=$(if (Test-Path Env:TAILREMOTE_UPDATE_MANIFEST_URL) { $env:TAILREMOTE_UPDATE_MANIFEST_URL } else { "https://github.com/nbzezo/1807tailremote/releases/latest/download/latest.json" })
 )
 $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot -Parent
