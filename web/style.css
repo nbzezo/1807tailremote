@@ -1371,21 +1371,18 @@ body.view-mode {
 #revealBar.visible:active {
   transform: translateX(-50%) translateY(1px) scale(1.04);
 }
-.keyboardModeControl {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  font-size: 10px;
+.keyboardModeOptions {
+  display: grid;
+  gap: 6px;
 }
-#keyboardMode {
-  max-width: 135px;
-  color: inherit;
-  background: #27272a;
-  border: 1px solid #52525b;
-  border-radius: 6px;
-  padding: 4px;
-  font: inherit;
-  font-size: 12px;
+.keyboardModeOptions button {
+  width: 100%;
+  text-align: left;
+}
+.keyboardModeOptions button[aria-pressed='true'] {
+  color: var(--accent-ink);
+  background: var(--accent-soft);
+  border-color: var(--accent);
 }
 #softKeyboard {
   position: fixed;
@@ -2039,8 +2036,7 @@ body.touch-mode #viewer:has(#mouseDock:not([hidden])) #transferStack {
   #toolbar { gap: 2px; padding: 6px; max-width: calc(100vw - 24px); }
   #toolbar button { min-height: 44px; padding-inline: 10px; }
   #toolbar #moreControls { display: inline-flex; order: 10; }
-  #toolbar:not(.mobile-expanded) :is(#pinBarButton, #qualityButton, #sound, #keyboardButton, .keyboardModeControl) { display: none; }
-  #toolbar.mobile-expanded .keyboardModeControl { flex-basis: 100%; justify-content: center; }
+  #toolbar:not(.mobile-expanded) :is(#pinBarButton, #qualityButton, #sound, #keyboardButton, #keyboardModeButton) { display: none; }
   #viewer:has(#connection:not([hidden])) :is(#mouseDock, #dockKeyboard, #keyBar, #windowNotice) { display: none !important; }
   #viewer:has(#connection:not([hidden])) #toolbar > :not(#displayButton):not(#sessionButton) { display: none !important; }
   #connection { padding: 88px 16px 20px; touch-action: pan-y; }
