@@ -5,6 +5,11 @@ Each release section is the single source of truth for GitHub Release notes (ext
 
 ## Unreleased
 
+## v2.0.3 (2026-12-15)
+
+### Fixes
+- **Windows Tailscale HTTPS port conflicts**: Automatically use `8443`, `9443`, or `10443` when `7443` is occupied, without replacing existing services. Reuse the selected mapping after restart, update the displayed URL/QR code, and discover alternate ports for desktop connections, reverse-control checks, and Wake-on-LAN relays.
+
 ## v2.0.2 (2026-12-15)
 
 ### Highlights

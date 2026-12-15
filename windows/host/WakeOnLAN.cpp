@@ -16,6 +16,7 @@
 #include "SettingsStore.h"
 #include "SmallContainers.h"
 #include "Tailnet.h"
+#include "ServePorts.h"
 #else
 #include <arpa/inet.h>
 #endif
@@ -85,9 +86,9 @@ struct WinHttpHandle {
     operator HINTERNET() const { return h; }
 };
 
-bool relayWakeHttp(const std::string& dns, std::string_view mac, std::string_view broadcast,
+bool relayWakeHttp(const std::string& dns, int port, std::string_view mac, std::string_view broadcast,
                    std::string& viaOut, std::string& errOut) {
-    if (dns.empty() || dns.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-") != std::string::npos) {
+    if (!port || dns.empty() || dns.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-") != std::string::npos) {
         errOut = "Invalid relay host name.";
         return false;
     }
@@ -95,7 +96,7 @@ bool relayWakeHttp(const std::string& dns, std::string_view mac, std::string_vie
     if (!session) { errOut = "Could not open WinHTTP session."; return false; }
     WinHttpSetTimeouts(session, 2000, 2000, 3000, 5000);
     std::wstring hostW(dns.begin(), dns.end());
-    WinHttpHandle conn{WinHttpConnect(session, hostW.c_str(), 7443, 0)};
+    WinHttpHandle conn{WinHttpConnect(session, hostW.c_str(), INTERNET_PORT(port), 0)};
     WinHttpHandle req{conn ? WinHttpOpenRequest(conn, L"POST", L"/api/wake", nullptr, nullptr, nullptr, WINHTTP_FLAG_SECURE) : nullptr};
     if (!req) { errOut = "Could not connect to relay peer."; return false; }
     DWORD disable = WINHTTP_DISABLE_REDIRECTS;
@@ -105,7 +106,7 @@ bool relayWakeHttp(const std::string& dns, std::string_view mac, std::string_vie
     bodyDoc.root().set("mac", mac);
     if (!broadcast.empty()) bodyDoc.root().set("broadcast", broadcast);
     std::string body = bodyDoc.dump();
-    std::wstring headers = L"Origin: https://" + hostW + L":7443\r\nContent-Type: application/json\r\n";
+    std::wstring headers = L"Origin: https://" + hostW + L":" + std::to_wstring(port) + L"\r\nContent-Type: application/json\r\n";
     if (!WinHttpSendRequest(req, headers.c_str(), DWORD(-1), body.data(), static_cast<DWORD>(body.size()), static_cast<DWORD>(body.size()), 0) ||
         !WinHttpReceiveResponse(req, nullptr)) {
         errOut = "Relay peer did not respond.";
@@ -444,7 +445,7 @@ WakeResult wakeInterfaces(const std::vector<LanInterface>& interfaces, std::stri
         for (const auto& peer : onlinePeers) {
             if (!peer.available || peer.dns.empty() || !matchesSubnet(peer.lan, iface.subnet, iface.ip)) continue;
             std::string via, err;
-            if (relayWakeHttp(peer.dns, iface.mac, bcast, via, err)) {
+            if (relayWakeHttp(peer.dns, peerServePort(peer.dns, peer.url), iface.mac, bcast, via, err)) {
                 return {true, true, iface.mac, via.empty() ? (peer.name.empty() ? peer.dns : peer.name) : std::move(via), {}, 200};
             }
             lastErr = std::move(err);

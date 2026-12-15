@@ -1,5 +1,6 @@
 #include "SmallContainers.h"
 #include "Tailnet.h"
+#include "ServePorts.h"
 #include <windows.h>
 #include <winhttp.h>
 #include <algorithm>
@@ -24,12 +25,12 @@ bool validDns(const std::string& dns) {
     return !dns.empty() &&
            dns.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-") == std::string::npos;
 }
-JsonDoc requestOnConnection(HINTERNET connect, const std::wstring& host, const wchar_t* path, bool post) {
+JsonDoc requestOnConnection(HINTERNET connect, const std::wstring& host, const wchar_t* path, bool post, int port) {
     Internet query{WinHttpOpenRequest(connect, post ? L"POST" : L"GET", path, nullptr, nullptr, nullptr, WINHTTP_FLAG_SECURE)};
     if (!query.value) return {};
     DWORD disable = WINHTTP_DISABLE_REDIRECTS;
     WinHttpSetOption(query.value, WINHTTP_OPTION_DISABLE_FEATURE, &disable, sizeof(disable));
-    auto origin = L"Origin: https://" + host + L":7443";
+    auto origin = L"Origin: https://" + host + L":" + std::to_wstring(port);
     if (!WinHttpSendRequest(query.value, post ? origin.c_str() : nullptr, post ? DWORD(-1) : 0, nullptr, 0, 0, 0) ||
         !WinHttpReceiveResponse(query.value, nullptr)) return {};
     DWORD status = 0, length = sizeof(status);
@@ -47,9 +48,15 @@ JsonDoc request(const std::string& dns, const wchar_t* path, bool post) {
     HINTERNET session = sharedSession();
     if (!session) return {};
     std::wstring name(dns.begin(), dns.end());
-    Internet connect{WinHttpConnect(session, name.c_str(), 7443, 0)};
-    if (!connect.value) return {};
-    return requestOnConnection(connect.value, name, path, post);
+    for (int port : kServePorts) {
+        Internet connect{WinHttpConnect(session, name.c_str(), INTERNET_PORT(port), 0)};
+        if (!connect.value) continue;
+        // Check identity before sending control requests to a fallback port.
+        auto device = requestOnConnection(connect.value, name, L"/api/device", false, port);
+        if (!device.isObject() || device.root().str("service") != "tailremote") continue;
+        return requestOnConnection(connect.value, name, path, post, port);
+    }
+    return {};
 }
 bool isDesktopOs(const std::string& os) {
     std::string low;
@@ -91,46 +98,48 @@ std::vector<TailnetPeer> availableDesktops(
         HINTERNET session = sharedSession();
         if (!session) return std::nullopt;
         std::wstring name(peer.dns.begin(), peer.dns.end());
-        Internet connect{WinHttpConnect(session, name.c_str(), 7443, 0)};
-        if (!connect.value) return std::nullopt;
-        const auto started = std::chrono::steady_clock::now();
-        auto response = requestOnConnection(connect.value, name, L"/api/device", false);
-        if (response.isObject() && response.root().str("service") == "tailremote") {
-            double elapsedMs = std::chrono::duration<double, std::milli>(
-                std::chrono::steady_clock::now() - started).count();
-            bool viewing = response.root().boolean("viewing", false);
-            // On background refreshes, take a warm 1-RTT sample if the first probe paid cold TCP + TLS cost.
-            if (elapsedMs > 100.0 && !streaming) {
-                const auto warmStarted = std::chrono::steady_clock::now();
-                auto warm = requestOnConnection(connect.value, name, L"/api/device", false);
-                if (warm.isObject() && warm.root().str("service") == "tailremote") {
-                    elapsedMs = std::chrono::duration<double, std::milli>(
-                        std::chrono::steady_clock::now() - warmStarted).count();
-                    viewing = warm.root().boolean("viewing", viewing);
+        for (int port : kServePorts) {
+            Internet connect{WinHttpConnect(session, name.c_str(), INTERNET_PORT(port), 0)};
+            if (!connect.value) continue;
+            const auto started = std::chrono::steady_clock::now();
+            auto response = requestOnConnection(connect.value, name, L"/api/device", false, port);
+            if (response.isObject() && response.root().str("service") == "tailremote") {
+                double elapsedMs = std::chrono::duration<double, std::milli>(
+                    std::chrono::steady_clock::now() - started).count();
+                bool viewing = response.root().boolean("viewing", false);
+                // On background refreshes, take a warm 1-RTT sample if the first probe paid cold TCP + TLS cost.
+                if (elapsedMs > 100.0 && !streaming) {
+                    const auto warmStarted = std::chrono::steady_clock::now();
+                    auto warm = requestOnConnection(connect.value, name, L"/api/device", false, port);
+                    if (warm.isObject() && warm.root().str("service") == "tailremote") {
+                        elapsedMs = std::chrono::duration<double, std::milli>(
+                            std::chrono::steady_clock::now() - warmStarted).count();
+                        viewing = warm.root().boolean("viewing", viewing);
+                    }
                 }
+                TailnetPeer out;
+                out.id = peer.id.empty() ? peer.dns : peer.id;
+                out.name = response.root().str("name", peer.dns);
+                out.dns = peer.dns;
+                out.os = peer.os;
+                out.url = "https://" + serveAuthority(peer.dns, port);
+                out.deviceType = response.root().str("deviceType", "laptop") == "desktop" ? "desktop" : "laptop";
+                out.available = true;
+                out.viewing = viewing;
+                out.latencyMs = std::max(1, static_cast<int>(std::lround(elapsedMs)));
+                out.networkPath = peer.activeNetworkPath();
+                response.root()["lan"].forEachArray([&](JsonVal item) {
+                    if (!item.isObject()) return;
+                    auto mac = wol::normalizeMac(item.str("mac"));
+                    std::string ip = item.str("ip");
+                    std::string bcast = item.str("broadcast");
+                    std::string sub = item.str("subnet");
+                    uint32_t dummy = 0;
+                    if (!mac || !wol::parseIPv4(ip, dummy) || !wol::isValidBroadcastIPv4(bcast)) return;
+                    out.lan.push_back(LanInterface{"", *mac, std::move(ip), std::move(bcast), std::move(sub)});
+                });
+                return out;
             }
-            TailnetPeer out;
-            out.id = peer.id.empty() ? peer.dns : peer.id;
-            out.name = response.root().str("name", peer.dns);
-            out.dns = peer.dns;
-            out.os = peer.os;
-            out.url = "https://" + peer.dns + ":7443";
-            out.deviceType = response.root().str("deviceType", "laptop") == "desktop" ? "desktop" : "laptop";
-            out.available = true;
-            out.viewing = viewing;
-            out.latencyMs = std::max(1, static_cast<int>(std::lround(elapsedMs)));
-            out.networkPath = peer.activeNetworkPath();
-            response.root()["lan"].forEachArray([&](JsonVal item) {
-                if (!item.isObject()) return;
-                auto mac = wol::normalizeMac(item.str("mac"));
-                std::string ip = item.str("ip");
-                std::string bcast = item.str("broadcast");
-                std::string sub = item.str("subnet");
-                uint32_t dummy = 0;
-                if (!mac || !wol::parseIPv4(ip, dummy) || !wol::isValidBroadcastIPv4(bcast)) return;
-                out.lan.push_back(LanInterface{"", *mac, std::move(ip), std::move(bcast), std::move(sub)});
-            });
-            return out;
         }
         return std::nullopt;
     };
