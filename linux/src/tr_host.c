@@ -9,6 +9,9 @@
 #include "tr_tailscale.h"
 #include "tr_transfer.h"
 #include "tr_wayland_dnd.h"
+#ifdef TAILREMOTE_USE_PORTAL
+#include "tr_desktop_portal.h"
+#endif
 #include "tr_wol.h"
 #include "tailrtc.h"
 
@@ -1117,7 +1120,13 @@ static char *build_status_json(tr_host_t *host, const tailhttp_req_t *req, bool 
     tr_jb_kv_str(&jb, "language", "en");
     tr_jb_kv_str(&jb, "url", host->url);
     tr_jb_kv_bool(&jb, "screenRecording", disp_count > 0);
-    tr_jb_kv_bool(&jb, "accessibility", true);
+#ifdef TAILREMOTE_USE_PORTAL
+    tr_jb_kv_bool(&jb, "accessibility", host->input != NULL && tr_portal_is_active());
+    tr_jb_kv_str(&jb, "desktopBackend", "portal");
+#else
+    tr_jb_kv_bool(&jb, "accessibility", host->input != NULL);
+    tr_jb_kv_str(&jb, "desktopBackend", "hyprland");
+#endif
 
     tr_jb_kv_arr_begin(&jb, "codecs");
     if (hevc) tr_jb_str(&jb, "H265");
@@ -1141,9 +1150,16 @@ static char *build_status_json(tr_host_t *host, const tailhttp_req_t *req, bool 
     tr_jb_kv_str(&jb, "networkError", host->ts.error);
     tr_jb_kv_bool(&jb, "launchAtLogin", false);
     tr_jb_kv_bool(&jb, "remoteUnlock", false);
+#ifdef TAILREMOTE_USE_PORTAL
+    tr_jb_kv_bool(&jb, "displayModes", false);
+    tr_jb_kv_bool(&jb, "virtualDisplays", false);
+    tr_jb_kv_bool(&jb, "virtualDisplayDriverInstalled", false);
+    tr_jb_kv_bool(&jb, "clipboardAvailable", tr_portal_clipboard_available());
+#else
     tr_jb_kv_bool(&jb, "displayModes", true);
     tr_jb_kv_bool(&jb, "virtualDisplays", true);
     tr_jb_kv_bool(&jb, "virtualDisplayDriverInstalled", true);
+#endif
 
     tr_jb_kv_arr_begin(&jb, "sessions");
     for (int i = 0; i < TR_MAX_SESSIONS; ++i) {
@@ -1995,6 +2011,12 @@ static void handle_drop_target(tr_host_t *host, tailhttp_conn_t *conn, const tai
 }
 
 static void handle_clipboard(tr_host_t *host, tailhttp_conn_t *conn, const tailhttp_req_t *req) {
+#ifdef TAILREMOTE_USE_PORTAL
+    if (!tr_portal_clipboard_available()) {
+        tailhttp_send_error(conn, 501, "Clipboard sharing is unavailable in this GNOME portal session", NULL, false);
+        return;
+    }
+#endif
     if (strcmp(req->method, "GET") == 0) {
         char *text = tr_transfer_clipboard_get_text(host->transfer);
         tr_jb_t jb;
@@ -2366,6 +2388,12 @@ static void send_virtual_display_response(tailhttp_conn_t *conn, const char *out
 }
 
 static void handle_displays(tr_host_t *host, tailhttp_conn_t *conn, const tailhttp_req_t *req) {
+#ifdef TAILREMOTE_USE_PORTAL
+    if (strcmp(req->method, "GET") != 0) {
+        tailhttp_send_error(conn, 501, "Virtual displays and resolution changes are unavailable in the GNOME portal backend", NULL, false);
+        return;
+    }
+#endif
     if (strcmp(req->method, "POST") == 0 && strcmp(req->path, "/api/displays") == 0) {
         tr_jv_t *body = tr_json_parse(req->body ? req->body : "", req->body_len);
         int w = (int)tr_jv_i64(tr_jv_get(body, "width"), 1920);

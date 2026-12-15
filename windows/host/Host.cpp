@@ -1,5 +1,6 @@
 #include <winsock2.h>
 #include "Host.h"
+#include "UpdateSchedule.h"
 #include "WindowSource.h"
 #include "HostInternal.h"
 #include "DisplayModes.h"
@@ -613,7 +614,6 @@ bool serve(bool test, std::atomic_bool& quitting, void* fixtureWindow, const cha
     registerCommonRoutes(server, false);
     server.Get("/api/peers", [&](const Req& r, Res& res){
         if (!local(r)) return replyError(res, "Local settings required", 403);
-        if (!test) updaterMgr.checkIfStale(resolvedLanguage(), skippedUpdateVersion());
         std::vector<TailnetPeer> peers;
         bool online = false;
         {std::lock_guard lock(mutex); online = !net.authority.empty(); peers = net.peers;}
@@ -775,6 +775,7 @@ bool serve(bool test, std::atomic_bool& quitting, void* fixtureWindow, const cha
     std::jthread maintenance([&](std::stop_token stop){
         if (!test && !stop.stop_requested() && !quitting) refresh();
         unsigned ticks = 0;
+        updater::UpdateSchedule updateSchedule;
         bool powerActive = false;
         EXECUTION_STATE powerState = ES_CONTINUOUS;
         bool waitingAwake = false;
@@ -821,7 +822,6 @@ bool serve(bool test, std::atomic_bool& quitting, void* fixtureWindow, const cha
                 powerActive = hasSessions;
                 if (powerActive) {
                     transfer.syncSequence();
-                    if (!test) updaterMgr.checkIfStale(resolvedLanguage(), skippedUpdateVersion());
                 }
             }
             // Read shared preferences once per second, including changes from the user tray
@@ -854,8 +854,12 @@ bool serve(bool test, std::atomic_bool& quitting, void* fixtureWindow, const cha
                 rtc.ensureHevcSupported();
                 if (SUCCEEDED(hrCom)) CoUninitialize();
             }
-            if (!test && (ticks == 50 || ticks % 108000 == 0)) {
-                updaterMgr.checkAsync(resolvedLanguage(), skippedUpdateVersion());
+            if (!test && ticks >= 50 && ticks % 5 == 0) {
+                SYSTEMTIME localTime{};
+                GetLocalTime(&localTime);
+                const uint32_t date = uint32_t(localTime.wYear) * 10000 + localTime.wMonth * 100 + localTime.wDay;
+                if (updateSchedule.due(date, localTime.wHour))
+                    updaterMgr.checkAsync(resolvedLanguage(), skippedUpdateVersion());
             }
             if (hasSessions && ticks % 2 == 0) {
                 if (auto event = transfer.pollClipboard()) {

@@ -260,7 +260,6 @@ struct RemoteManager::Impl {
     RemoteSnapshot state;
     std::optional<UpdateInfo> lastAvailable;
     bool checking = false;
-    ULONGLONG lastCheckedAtMs = 0;
 
     Impl() {
         state.current = currentVersion();
@@ -289,18 +288,6 @@ RemoteSnapshot RemoteManager::snapshot() const {
     return impl_->state;
 }
 
-void RemoteManager::checkIfStale(const std::string& resolvedLang, const std::string& skippedVersion,
-                                 uint64_t minIntervalMs) {
-    {
-        std::lock_guard lock(impl_->mutex);
-        const ULONGLONG now = GetTickCount64();
-        if (impl_->lastCheckedAtMs != 0 && (now - impl_->lastCheckedAtMs) < minIntervalMs) {
-            return;
-        }
-    }
-    checkAsync(resolvedLang, skippedVersion);
-}
-
 void RemoteManager::checkAsync(const std::string& resolvedLang, const std::string& skippedVersion) {
     {
         std::lock_guard lock(impl_->mutex);
@@ -311,7 +298,6 @@ void RemoteManager::checkAsync(const std::string& resolvedLang, const std::strin
             return;
         }
         impl_->checking = true;
-        impl_->lastCheckedAtMs = GetTickCount64();
     }
     std::weak_ptr<Impl> weak = impl_;
     std::thread([weak, resolvedLang, skippedVersion] {
@@ -359,10 +345,6 @@ void RemoteManager::checkAsync(const std::string& resolvedLang, const std::strin
 
 CheckResult RemoteManager::checkNow(const std::string& resolvedLang, bool manual,
                                     const std::string& skippedVersion) {
-    {
-        std::lock_guard lock(impl_->mutex);
-        impl_->lastCheckedAtMs = GetTickCount64();
-    }
     auto res = checkForUpdates(resolvedLang, manual, skippedVersion);
     RemoteSnapshot snap;
     StateCallback cb;

@@ -160,7 +160,6 @@ final class AppUpdater {
     }
 
     private var periodicTask: Task<Void, Never>?
-    private var lastCheckedAt: Date = .distantPast
     private var activeTask: Task<Void, Never>?
 
     var currentVersion: String {
@@ -175,19 +174,22 @@ final class AppUpdater {
     func startAutomaticChecks() {
         guard periodicTask == nil else { return }
         periodicTask = Task { [weak self] in
-            // Delay initial check so startup stays snappy.
+            // Keep startup responsive. Poll calendar time to handle wake and timezone changes.
             try? await Task.sleep(for: .seconds(6))
+            var started = false
+            var checkedDay: Date?
             while !Task.isCancelled {
-                await self?.checkForUpdates(manual: false)
-                try? await Task.sleep(for: .seconds(24 * 60 * 60))
+                let now = Date()
+                let calendar = Calendar.current
+                let day = calendar.startOfDay(for: now)
+                let afterNine = calendar.component(.hour, from: now) >= 9
+                if !started || (afterNine && checkedDay != day) {
+                    started = true
+                    if afterNine { checkedDay = day }
+                    await self?.checkForUpdates(manual: false)
+                }
+                try? await Task.sleep(for: .seconds(60))
             }
-        }
-    }
-
-    func checkIfStale(minInterval: TimeInterval = 30 * 60) {
-        guard Date().timeIntervalSince(lastCheckedAt) >= minInterval else { return }
-        Task { [weak self] in
-            await self?.checkForUpdates(manual: false)
         }
     }
 
@@ -199,7 +201,6 @@ final class AppUpdater {
         default:
             break
         }
-        lastCheckedAt = Date()
         if manual {
             state = .checking
         }
@@ -270,7 +271,6 @@ final class AppUpdater {
             break
         }
         activeTask?.cancel()
-        lastCheckedAt = Date()
         state = .checking
         activeTask = Task { [weak self] in
             guard let self else { return }

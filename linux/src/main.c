@@ -5,6 +5,9 @@
 #include "tr_omarchy.h"
 #include "tr_panel.h"
 #include "tr_tailscale.h"
+#ifdef TAILREMOTE_USE_PORTAL
+#include "tr_desktop_portal.h"
+#endif
 
 #include <arpa/inet.h>
 #include <dlfcn.h>
@@ -22,7 +25,13 @@
 #include <unistd.h>
 
 #ifndef TAILREMOTE_VERSION
-#define TAILREMOTE_VERSION "2.0.0"
+#define TAILREMOTE_VERSION "2.0.2"
+#endif
+
+#ifdef TAILREMOTE_USE_PORTAL
+#define TR_DESKTOP_PLATFORM "linux/gnome-portal"
+#else
+#define TR_DESKTOP_PLATFORM "linux/hyprland"
 #endif
 
 static volatile sig_atomic_t g_stop = 0;
@@ -59,7 +68,7 @@ static void resolve_default_web_dir(char *out, size_t cap) {
 
 static void print_help(void) {
     printf(
-        "TailRemote %s (Linux / Omarchy native host)\n\n"
+        "TailRemote %s (" TR_DESKTOP_PLATFORM " native host)\n\n"
         "Usage:\n"
         "  tailremote                  Open the native Wayland Hub UI (or 'up' when headless)\n"
         "  tailremote panel [options]  Open the native Wayland / Omarchy Hub UI\n"
@@ -277,6 +286,11 @@ static void print_local_diagnostics(void) {
     printf("Subsystems: pipewire=%s, wl-clipboard=%s\n",
            pw_state, has_wl_clip ? "ok" : "missing");
     printf("Logs:       journalctl --user -u tailremote-host.service -n 50 --no-pager\n");
+#ifdef TAILREMOTE_USE_PORTAL
+    printf("Desktop:    GNOME portal (screen sharing and remote control require local approval)\n");
+#else
+    printf("Desktop:    Hyprland backend (GNOME requires a build with -DTAILREMOTE_USE_PORTAL=ON)\n");
+#endif
 }
 
 static void append_meta(char *buf, size_t cap, size_t *len, const char *part) {
@@ -297,7 +311,7 @@ static int cmd_status(int argc, char **argv) {
         }
     }
 
-    printf("TailRemote %s (linux/omarchy)\n", TAILREMOTE_VERSION);
+    printf("TailRemote %s (" TR_DESKTOP_PLATFORM ")\n", TAILREMOTE_VERSION);
 
     status_query_err_t qerr = STATUS_Q_OK;
     tr_jv_t *root = query_local_status(port, &qerr);
@@ -516,6 +530,19 @@ static int cmd_up(int argc, char **argv) {
     sigaction(SIGINT, &sa, NULL);
     sigaction(SIGTERM, &sa, NULL);
 
+#ifdef TAILREMOTE_USE_PORTAL
+    if (cfg.headless) {
+        fprintf(stderr, "--headless requires the Hyprland backend; GNOME portal shares a logged-in desktop.\n");
+        return 1;
+    }
+    if (tr_portal_init() != 0) {
+        fprintf(stderr, "GNOME screen sharing was denied, cancelled, or unavailable. Check xdg-desktop-portal-gnome and the session bus.\n");
+        tr_portal_shutdown();
+        return 2;
+    }
+    atexit(tr_portal_shutdown);
+#endif
+
     tr_host_t *host = tr_host_create(&cfg);
     if (!host) {
         fprintf(stderr, "Failed to initialize TailRemote host\n");
@@ -625,7 +652,7 @@ int main(int argc, char **argv) {
         return cmd_up(0, NULL);
     }
     if (strcmp(argv[1], "--version") == 0 || strcmp(argv[1], "-v") == 0) {
-        printf("tailremote %s (linux/omarchy)\n", TAILREMOTE_VERSION);
+        printf("tailremote %s (" TR_DESKTOP_PLATFORM ")\n", TAILREMOTE_VERSION);
         return 0;
     }
     if (strcmp(argv[1], "--help") == 0 || strcmp(argv[1], "-h") == 0) {

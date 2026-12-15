@@ -75,10 +75,6 @@ public:
     // Triggers a non-blocking check if not currently checking/installing.
     void checkAsync(const std::string& resolvedLang, const std::string& skippedVersion);
 
-    // Triggers a non-blocking silent check if at least minIntervalMs has elapsed since the last check.
-    void checkIfStale(const std::string& resolvedLang, const std::string& skippedVersion,
-                      uint64_t minIntervalMs = 30ULL * 60ULL * 1000ULL);
-
     // Synchronously checks for updates and updates host-owned state (unless an install is in flight).
     CheckResult checkNow(const std::string& resolvedLang, bool manual, const std::string& skippedVersion);
 

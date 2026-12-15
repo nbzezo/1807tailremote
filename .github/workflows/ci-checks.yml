@@ -33,6 +33,36 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  build-ubuntu-gnome:
+    name: Ubuntu GNOME Host, Portal Tests & DEB
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Install Ubuntu build dependencies
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y build-essential cmake ninja-build pkg-config \
+            libwayland-dev wayland-protocols libpipewire-0.3-dev libglib2.0-dev \
+            curl bzip2 dpkg-dev dbus-daemon
+      - name: Build, test and package GNOME host
+        run: bash linux/build-ubuntu.sh
+      - name: Validate Debian package layout
+        run: |
+          dpkg-deb --info .build/ubuntu-gnome/tailremote_*.deb
+          dpkg-deb --contents .build/ubuntu-gnome/tailremote_*.deb
+          mkdir -p .build/ubuntu-package-check
+          dpkg-deb -x .build/ubuntu-gnome/tailremote_*.deb .build/ubuntu-package-check
+          test -x .build/ubuntu-package-check/usr/bin/tailremote
+          test -f .build/ubuntu-package-check/usr/lib/systemd/user/tailremote-host.service
+          test -f .build/ubuntu-package-check/usr/share/tailremote/web/index.html
+      - name: Upload Ubuntu GNOME package
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ubuntu-gnome-amd64-package
+          path: .build/ubuntu-gnome/tailremote_*.deb
+          if-no-files-found: error
+
   web-checks:
     name: Web Minifier & JS Tests
     runs-on: ubuntu-latest

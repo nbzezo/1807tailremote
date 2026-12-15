@@ -150,7 +150,6 @@ LRESULT CALLBACK proc(HWND w, UINT msg, WPARAM a, LPARAM b) {
         SetTimer(w, 1, 2000, nullptr);
         SetTimer(w, 3, 8000, nullptr);
         SetTimer(w, 5, (startupManualCheck || startupSilentCheck || startupShowVddGuide) ? 600 : 5000, nullptr);
-        SetTimer(w, 6, 24u * 60u * 60u * 1000u, nullptr);
         refresh();
         beginDiscovery();
         return 0;
@@ -533,9 +532,6 @@ LRESULT CALLBACK proc(HWND w, UINT msg, WPARAM a, LPARAM b) {
                 startupSilentCheck = false;
                 startUpdateCheck(manual);
             }
-        }
-        if (a == 6) {
-            startUpdateCheck(false);
         }
         return 0;
     case vddStageMsg: {

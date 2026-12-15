@@ -5,6 +5,14 @@ Each release section is the single source of truth for GitHub Release notes (ext
 
 ## Unreleased
 
+## v2.0.2 (2026-12-15)
+
+### Highlights
+- **Experimental Ubuntu GNOME host**: XDG Desktop Portal screen capture through PipeWire, portal mouse/keyboard input, clipboard when supported, permission cancellation/revocation handling, a Debian package, a user systemd service, and Ubuntu CI. Physical GNOME streaming/audio with a GPU is not yet validated; virtual displays, headless operation, and login-screen unlock are not supported by this backend.
+
+### Fixes
+- **Host update schedule (Windows and macOS)**: Check on launch and once daily at 09:00 local time, including one catch-up check after wake. Device refresh and new connections no longer trigger 30-minute checks. Manual update controls remain available.
+
 ## v2.0.1 (2026-12-15)
 
 ### Highlights

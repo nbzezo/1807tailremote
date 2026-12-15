@@ -53,6 +53,15 @@ Requires CMake 3.24+ and Visual Studio 2022 Build Tools. See [windows/README.md]
 .\windows\build.ps1 -Architecture x64
 ```
 
+### Ubuntu / GNOME Wayland (experimental)
+
+See [linux/README.md](../linux/README.md) for dependencies, portal permission flow,
+feature limitations, and `.deb` packaging. Build and test with:
+
+```sh
+bash linux/build-ubuntu.sh
+```
+
 ### Omarchy / Arch Linux
 Requires CMake, Ninja, GCC, `wayland`, `wayland-protocols`, `libpipewire`, `wl-clipboard`, and `curl`:
 

@@ -1,0 +1,18 @@
+[Unit]
+Description=TailRemote Native Linux Host
+Documentation=https://github.com/nbzezo/1807tailremote
+After=graphical-session-pre.target pipewire.service wireplumber.service
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=@CMAKE_INSTALL_FULL_BINDIR@/tailremote up
+Restart=on-failure
+# A denied/cancelled portal grant must not reopen the permission dialog in a loop.
+RestartPreventExitStatus=2
+RestartSec=3
+TimeoutStopSec=5
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=graphical-session.target

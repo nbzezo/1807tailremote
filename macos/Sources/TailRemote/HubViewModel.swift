@@ -261,11 +261,7 @@ final class HubViewModel {
             accessibility = perms["control"] ?? false
             launchAtLogin = SMAppService.mainApp.status == .enabled
             lockScreenAccess = PrivilegedDaemonService.isEnabled
-            let prevConnections = connections
             connections = host.media.sessionCount
-            if prevConnections == 0 && connections > 0 {
-                AppUpdater.shared.checkIfStale()
-            }
             if !directInFlight {
                 directEnabled = host.directConfig.enabled
             }
@@ -288,7 +284,6 @@ final class HubViewModel {
         if background && host.access == nil && directEnabled {
             return
         }
-        AppUpdater.shared.checkIfStale()
         guard !refreshInFlight else { return }
         refreshInFlight = true
         let silentRetry = background && discoveryError != nil && peers.isEmpty
