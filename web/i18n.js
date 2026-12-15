@@ -1635,6 +1635,30 @@ Object.assign(DICT.vi, {
   'ux.gotIt': 'Đã hiểu',
 });
 
+const KEYBOARD_UX = {
+  'keyboard.mode': 'Typing',
+  'keyboard.change': 'Change typing mode',
+  'keyboard.auto': 'Automatic',
+  'keyboard.host': 'Host keyboard',
+  'keyboard.browser': 'Browser text',
+  'keyboard.help': 'Automatic: physical keys use the host input method; the on-screen keyboard sends text.',
+  'keyboard.hostHint': 'Physical keyboard: use English on this device and enable your input method on the host. The on-screen keyboard sends text.',
+  'keyboard.browserHint': 'Use your input method on this device. Switch the host input method to English to avoid conflicts.',
+  'keyboard.conflict': 'A local input method was detected. Choose Browser text in Typing, or switch this device to English and type using the host input method.',
+};
+for (const table of Object.values(DICT)) Object.assign(table, KEYBOARD_UX);
+Object.assign(DICT.vi, {
+  'keyboard.mode': 'Bộ gõ',
+  'keyboard.change': 'Đổi bộ gõ',
+  'keyboard.auto': 'Tự động',
+  'keyboard.host': 'Gõ tại host',
+  'keyboard.browser': 'Gõ tại trình duyệt',
+  'keyboard.help': 'Tự động: phím vật lý dùng bộ gõ tại host; bàn phím ảo gửi văn bản.',
+  'keyboard.hostHint': 'Bàn phím vật lý: chuyển máy này sang English và bật bộ gõ tại host. Bàn phím ảo gửi văn bản.',
+  'keyboard.browserHint': 'Dùng bộ gõ trên máy này. Chuyển bộ gõ tại host sang English để tránh xung đột.',
+  'keyboard.conflict': 'Phát hiện bộ gõ trên máy này. Chọn Gõ tại trình duyệt trong Bộ gõ, hoặc chuyển máy này sang English để dùng bộ gõ tại host.',
+});
+
 // Native names, in the order shown in the language picker.
 export const LANGUAGE_NAMES = {
   en: 'English',

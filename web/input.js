@@ -453,7 +453,15 @@ export function inputSender(channel, mouseChannel) {
   return sender;
 }
 
-export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboard, send, cancelPending, mode, onBeforePaste, onRemoteClipboardAction }) {
+export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboard, send, cancelPending, mode, keyboardMode = () => 'auto', onImeConflict, onBeforePaste, onRemoteClipboardAction }) {
+  let imeWarningShown = false;
+  function warnIme() {
+    if (!imeWarningShown) {
+      imeWarningShown = true;
+      onImeConflict?.();
+    }
+  }
+  const browserKeyboard = () => keyboardMode() === 'browser';
   const rawTransmit = send;
   let wireButtons = 0;
   function transmit(event) {
@@ -727,7 +735,7 @@ export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboa
     const p = pointAt(event.clientX, event.clientY);
     if (!p || event.button > 2) return;
     event.preventDefault();
-    stage.focus({ preventScroll: true });
+    (browserKeyboard() ? softKeyboard : stage).focus({ preventScroll: true });
     state.pos = p;
     pointer('down', event.button, modifiers(event), event.detail);
   });
@@ -815,6 +823,10 @@ export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboa
   function injectedKey(event) {
     event.preventDefault();
     if (event.type !== 'keydown' || event.isComposing) return;
+    if (keyboardMode() === 'host' || keyboardMode() === 'auto') {
+      warnIme();
+      return;
+    }
     if (event.ctrlKey || event.altKey || event.metaKey) return;
     if (event.key === 'Backspace') {
       const flags = eventModifiers(event);
@@ -836,6 +848,7 @@ export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboa
     }
     const down = event.type === 'keydown';
     const imeBlocked = event.isComposing || (event.keyCode === 229 && event.key !== 'Dead');
+    if (imeBlocked && down && !browserKeyboard()) warnIme();
     if (imeBlocked && (down || (!held.has(event.code) && !wireHeld.has(event.code)))) return;
     if (down && !event.repeat && onBeforePaste && event.code === 'KeyV' &&
         ((event.metaKey && !event.shiftKey) || event.ctrlKey) && !event.altKey) {
@@ -876,9 +889,24 @@ export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboa
   }
   stage.addEventListener('keydown', hardwareKey);
   stage.addEventListener('keyup', hardwareKey);
+  // A real editable target lets the browser/OS own composition, including Vietnamese
+  // replacement keystrokes. Do not forward its printable keydowns as physical keys.
+  stage.addEventListener('focus', () => {
+    if (browserKeyboard()) softKeyboard.focus({ preventScroll: true });
+  });
+  for (const type of ['keydown', 'keyup']) softKeyboard.addEventListener(type, (event) => {
+    if (event.isComposing || event.keyCode === 229) {
+      if (!browserKeyboard()) warnIme();
+      return;
+    }
+    const shortcut = event.ctrlKey || event.metaKey || (event.altKey && !event.getModifierState?.('AltGraph'));
+    const textKey = event.key === 'Dead' || [...(event.key || '')].length === 1;
+    if (browserKeyboard() && !shortcut && textKey) return;
+    hardwareKey(event);
+  });
   window.addEventListener('paste', (event) => {
     if (!onBeforePaste || !pendingPaste) return;
-    if (document.activeElement !== stage && !stage.contains(document.activeElement)) return;
+    if (document.activeElement !== stage && document.activeElement !== softKeyboard && !stage.contains(document.activeElement)) return;
     event.preventDefault();
     pendingPaste.resolve(extractClipboardData(event.clipboardData));
   });
@@ -964,6 +992,7 @@ export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboa
   // Release device state on deactivation; modifier-up can go to another window.
   window.addEventListener('blur', () => releaseAll({ cancelPaste: true }));
   stage.addEventListener('blur', () => releaseAll({ cancelPaste: true }));
+  softKeyboard.addEventListener('blur', () => releaseAll({ cancelPaste: true }));
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) releaseAll({ cancelPaste: true });
   });
