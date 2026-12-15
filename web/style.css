@@ -1771,8 +1771,8 @@ body:not(.touch-mode) .touch-only {
     max-width: calc(100% - 16px);
   }
   #toolbar button {
-    min-width: 40px;
-    min-height: 40px;
+    min-width: 44px;
+    min-height: 44px;
     padding: 8px 10px;
     justify-content: center;
   }
@@ -1982,4 +1982,14 @@ body.touch-mode #viewer:has(#mouseDock:not([hidden])) #transferStack {
     transition-duration: 0.01ms !important;
     transition-delay: 0s !important;
   }
+}
+
+/* Keep session controls usable on narrow phones without covering the desktop. */
+#toolbar #quickActual[aria-pressed='true'] { background: rgba(255,255,255,.14); }
+#panelContent .disconnectAction { color: #fca5a5; margin-top: 12px; display: block; }
+#connection.ended .connectionBadge { display: none; }
+@media (any-pointer: coarse), (max-width: 720px) {
+  #toolbar { flex-wrap: wrap; justify-content: center; width: max-content; border-radius: 22px; }
+  #panelContent button, #panelContent select, #dockKeyboard, #keyBar button,
+  #connection button { min-height: 44px; min-width: 44px; }
 }

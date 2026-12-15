@@ -1607,6 +1607,34 @@ for (const table of [UPDATE_DICT, LANGUAGE_DICT, DIAG_DICT]) {
   }
 }
 
+const VIEWER_UX = {
+  'ux.fit': 'Fit',
+  'ux.session': 'Session',
+  'ux.disconnect': 'Disconnect',
+  'ux.disconnected': 'Disconnected from {name}',
+  'ux.reconnecting': 'Connection lost · Reconnecting to {name}…',
+  'ux.gestures': 'Touch gestures',
+  'ux.move': 'Trackpad mode: slide one finger to move the pointer; tap to click. Touch mode: tap directly on the desktop.',
+  'ux.scroll': 'Slide two fingers together to scroll.',
+  'ux.drag': 'Enable Mouse controls, then hold the left mouse button and slide to drag.',
+  'ux.pinch': 'Pinch with two fingers to zoom. Tap Fit to return to the full desktop.',
+  'ux.gotIt': 'Got it',
+};
+for (const table of Object.values(DICT)) Object.assign(table, VIEWER_UX);
+Object.assign(DICT.vi, {
+  'ux.fit': 'Vừa màn hình',
+  'ux.session': 'Phiên',
+  'ux.disconnect': 'Ngắt kết nối',
+  'ux.disconnected': 'Đã ngắt kết nối với {name}',
+  'ux.reconnecting': 'Mất kết nối · Đang kết nối lại với {name}…',
+  'ux.gestures': 'Hướng dẫn cử chỉ',
+  'ux.move': 'Chế độ bàn di chuột: vuốt một ngón để di chuyển con trỏ, chạm để nhấp. Chế độ cảm ứng: chạm trực tiếp vào màn hình remote.',
+  'ux.scroll': 'Vuốt đồng thời hai ngón để cuộn.',
+  'ux.drag': 'Bật điều khiển Chuột, sau đó giữ nút chuột trái và trượt để kéo thả.',
+  'ux.pinch': 'Chụm hoặc tách hai ngón để thu phóng. Bấm Vừa màn hình để xem lại toàn bộ desktop.',
+  'ux.gotIt': 'Đã hiểu',
+});
+
 // Native names, in the order shown in the language picker.
 export const LANGUAGE_NAMES = {
   en: 'English',

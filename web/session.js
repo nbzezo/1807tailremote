@@ -194,7 +194,7 @@ export function initSession({
     }
     autoReconnectAttempts++;
     const host = getHost();
-    showConnection(host?.name ? t('conn.connectingTo', { name: host.name }) : t('conn.connecting'), false);
+    showConnection(t('ux.reconnecting', { name: host?.name || 'TailRemote' }), false);
     autoReconnectTimer = setTimeout(() => {
       autoReconnectTimer = null;
       if (!hostUpdating && !suppressAutoReconnect && getDisplay()) connect();
@@ -266,6 +266,7 @@ export function initSession({
     suppressAutoReconnect = false;
     clearAutoReconnect(false);
     const generation = ++version;
+    const recovering = autoReconnectAttempts > 0;
     const hadPicture = Boolean(video.srcObject && video.videoWidth > 0 && $('connection').hidden);
     clearTimeout(connectOverlayTimer);
     retire(current);
@@ -283,6 +284,8 @@ export function initSession({
       connectOverlayTimer = setTimeout(() => {
         if (generation === version) showConnection(t('conn.connectingTo', { name: host.name }));
       }, 1500);
+    } else if (recovering) {
+      showConnection(t('ux.reconnecting', { name: host.name }));
     } else if (completedUpdateVersion) {
       showConnection(t('update.reconnectingTitle', { version: completedUpdateVersion }));
       $('connectionSub').textContent = t('update.reconnectingSub');
@@ -490,6 +493,7 @@ export function initSession({
         } else if (pc.connectionState === 'disconnected') {
           snapshotRtcStats(pc);
           if (hostUpdating) return;
+          showConnection(t('ux.reconnecting', { name: getHost()?.name || 'TailRemote' }));
           clearTimeout(disconnectTimer);
           disconnectTimer = setTimeout(() => {
             if (hostUpdating || current !== session || pc.connectionState !== 'disconnected') return;

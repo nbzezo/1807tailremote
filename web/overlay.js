@@ -342,6 +342,7 @@ export function initOverlay({
     $('connectionSub').hidden = true;
     clearConnectOverlay();
     $('connection').hidden = false;
+    $('connection').classList.remove('ended');
     $('connection').classList.toggle('failed', failed);
     const titleEl = $('connectionTitle');
     // The title is dynamic from now on: stop applyDomI18n resetting it to the static

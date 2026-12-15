@@ -172,6 +172,8 @@ function startViewer() {
     $('displayMismatchDot').hidden = !mismatch;
     setLabel('qualityButton', prefs.dataSaver ? t('panel.dataSaver') : prefs.fps + ' fps');
     $('qualityButton').title = t('toolbar.streamTitle');
+    $('quickActual').setAttribute('aria-pressed', String(prefs.view === 'actual'));
+    $('quickActual').setAttribute('aria-label', t('panel.actual'));
   }
 
   function refreshSound() {
@@ -546,6 +548,11 @@ function startViewer() {
         hasPlayedFirstFrame = true;
         initialHideUntil = performance.now() + 2800;
         reveal(2800);
+        if (touchViewer) {
+          let seen = false;
+          try { seen = localStorage.getItem('tailremote.gesturesSeen') === '1'; } catch {}
+          if (!seen) panels.showGestureHelp();
+        }
       } else {
         scheduleHide();
       }
@@ -633,6 +640,29 @@ function startViewer() {
   const zoom = touchViewer ? createZoom(stage, video) : createDesktopView(stage, video, $('desktopExtent'), () => (
     display && display.width > 0 ? display.pixelWidth / display.width : devicePixelRatio
   ));
+  $('quickActual').hidden = touchViewer;
+  $('quickActual').setAttribute('aria-label', t('panel.actual'));
+  $('quickActual').onclick = () => {
+    if (!prefs) return;
+    panels.closePanel();
+    prefs.view = 'actual';
+    save();
+    zoom.setViewMode('actual');
+    $('quickActual').setAttribute('aria-pressed', 'true');
+  };
+  $('quickFit').onclick = () => {
+    if (!prefs) return;
+    panels.closePanel();
+    if (touchViewer) {
+      const rect = zoom.viewport;
+      if (rect) zoom.zoomAt(1, { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
+    } else {
+      prefs.view = 'fit';
+      save();
+      zoom.setViewMode('fit');
+      $('quickActual').setAttribute('aria-pressed', 'false');
+    }
+  };
   transfer = installTransfer({
     stage,
     zoom,
@@ -682,6 +712,18 @@ function startViewer() {
     onHostUpdate: receiveHostUpdate,
     showToast: (msg, ms) => transfer.showToast(msg, ms),
     refitDisplay: () => refitToViewer(true),
+    disconnect: () => {
+      if (hostUpdating) return;
+      beginSelection();
+      clearTimeout(refitTimer);
+      panels.closePanel();
+      setSuppressAutoReconnect(true);
+      stopSession();
+      showConnection(t('ux.disconnected', { name: host?.name || 'TailRemote' }), true);
+      $('connection').classList.remove('failed');
+      $('connection').classList.add('ended');
+      $('reconnect').focus({ preventScroll: true });
+    },
   });
   const { refreshTouchMode } = installMobileUI({
     touchViewer,

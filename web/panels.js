@@ -91,6 +91,7 @@ export function installPanels({
   onHostUpdate,
   showToast,
   refitDisplay,
+  disconnect,
 }) {
   const content = $('panelContent');
   let activeTrigger = null;
@@ -204,6 +205,35 @@ export function installPanels({
       closePanel();
     }
   });
+
+  function showGestureHelp() {
+    if (!openPanel(t('ux.gestures'), $('sessionButton'))) return;
+    content.append(el('h3', t('ux.gestures')));
+    for (const key of ['ux.move', 'ux.scroll', 'ux.drag', 'ux.pinch']) {
+      content.append(el('p', t(key), 'sub'));
+    }
+    const done = el('button', t('ux.gotIt'));
+    done.onclick = () => {
+      try { localStorage.setItem('tailremote.gesturesSeen', '1'); } catch {}
+      closePanel();
+    };
+    content.append(done);
+    done.focus({ preventScroll: true });
+  }
+
+  $('sessionButton').onclick = () => {
+    if (!openPanel(t('ux.session'), $('sessionButton'))) return;
+    content.append(el('h3', getHost()?.name || 'TailRemote'));
+    if (touchViewer) {
+      const help = el('button', t('ux.gestures'));
+      help.onclick = () => { closePanel(); showGestureHelp(); };
+      content.append(help);
+    }
+    const end = el('button', t('ux.disconnect'), 'disconnectAction');
+    end.disabled = busyUpdate();
+    end.onclick = disconnect;
+    content.append(end);
+  };
 
   $('displayButton').onclick = async () => {
     if (!openPanel(t('toolbar.display'), $('displayButton'))) return;
@@ -376,6 +406,7 @@ export function installPanels({
             prefs.view = mode;
             save();
             zoom.setViewMode(mode);
+            refreshBadges();
           },
         );
       }
@@ -742,5 +773,5 @@ export function installPanels({
     if (current) readReceiver(current).catch((error) => (receiver.textContent = error.message));
   };
 
-  return { closePanel, refreshUpdate };
+  return { closePanel, refreshUpdate, showGestureHelp };
 }
