@@ -5,6 +5,21 @@ Each release section is the single source of truth for GitHub Release notes (ext
 
 ## Unreleased
 
+## v2.0.4 (2026-12-15)
+
+### Highlights
+- **Mobile connection recovery**: Show the selected computer and window, readable connection progress, and retry/window-selection actions after 20 seconds without a picture. Technical ICE information is available under connection details; compatibility mode offers H.264 at a lower bitrate.
+- **Compact mobile controls**: Group secondary controls under Tools and hide the mouse dock and keyboard controls until the connection is ready. Add an accessible name to the display selector and show the selected window in the session menu.
+- **Ubuntu GNOME testing guide**: Include a standalone Vietnamese installation and testing guide with 15 checks, known limitations, and a report template.
+
+### Fixes
+- **Mobile codec probing**: Bound each decoder capability check so an unresponsive or synchronously failing browser API cannot indefinitely block the WebRTC offer. Timed-out probes are not cached as unsupported.
+- **Vietnamese typing**: Include automatic host/browser input routing and preserve Android IME context when replacing Vietnamese syllables, including incremental accent corrections.
+
+### Validation
+- 88 JavaScript tests passed locally, including stalled decoder probes, startup recovery independent of RTC statistics, and Vietnamese input regressions.
+- Direct verification on the affected mobile device is still required. Ubuntu GNOME capture/audio with a physical GPU remains experimental.
+
 ## v2.0.3 (2026-12-15)
 
 ### Fixes

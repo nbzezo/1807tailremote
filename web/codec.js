@@ -51,7 +51,20 @@ function readMediaCapCache() {
 async function cachedDecodingCheck(key, video, predicate) {
   const cache = readMediaCapCache();
   if (typeof cache.map[key] === 'boolean') return cache.map[key];
-  const info = await navigator.mediaCapabilities.decodingInfo({ type: 'webrtc', video }).catch(() => null);
+  // Some mobile browsers leave decodingInfo pending for unsupported sizes/codecs.
+  // Capability probing must never prevent sending the WebRTC offer.
+  let timer;
+  let info;
+  try {
+    info = await Promise.race([
+      Promise.resolve().then(() => navigator.mediaCapabilities.decodingInfo({ type: 'webrtc', video })),
+      new Promise((resolve) => { timer = setTimeout(() => resolve(null), 500); }),
+    ]);
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
   if (!info) return false;
   const ok = Boolean(predicate(info));
   try {

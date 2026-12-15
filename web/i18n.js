@@ -1659,6 +1659,32 @@ Object.assign(DICT.vi, {
   'keyboard.conflict': 'Phát hiện bộ gõ trên máy này. Chọn Gõ tại trình duyệt trong Bộ gõ, hoặc chuyển máy này sang English để dùng bộ gõ tại host.',
 });
 
+const CONNECTION_UX = {
+  'conn.details': 'Connection details',
+  'conn.chooseDisplay': 'Choose another screen or window',
+  'conn.progressOffer': 'Preparing the connection · {seconds}s',
+  'conn.progressPeer': 'Connecting to the computer · {seconds}s',
+  'conn.progressVideo': 'Waiting for the first picture · {seconds}s',
+  'conn.timeout': 'Connection is taking too long',
+  'conn.timeoutHelp': 'Try again or choose another window. Check that the computer is online and the window is open.',
+  'conn.tryH264': 'Try compatibility mode',
+  'conn.compatibilityHint': 'H.264 · lower bitrate',
+  'ux.tools': 'Tools',
+};
+for (const table of Object.values(DICT)) Object.assign(table, CONNECTION_UX);
+Object.assign(DICT.vi, {
+  'conn.details': 'Chi tiết kết nối',
+  'conn.chooseDisplay': 'Chọn màn hình hoặc cửa sổ khác',
+  'conn.progressOffer': 'Đang chuẩn bị kết nối · {seconds} giây',
+  'conn.progressPeer': 'Đang kết nối với máy tính · {seconds} giây',
+  'conn.progressVideo': 'Đang chờ hình ảnh đầu tiên · {seconds} giây',
+  'conn.timeout': 'Kết nối mất quá nhiều thời gian',
+  'conn.timeoutHelp': 'Thử lại hoặc chọn cửa sổ khác. Kiểm tra máy tính đang online và cửa sổ vẫn mở.',
+  'conn.tryH264': 'Thử chế độ tương thích',
+  'conn.compatibilityHint': 'H.264 · giảm lưu lượng',
+  'ux.tools': 'Công cụ',
+});
+
 // Native names, in the order shown in the language picker.
 export const LANGUAGE_NAMES = {
   en: 'English',

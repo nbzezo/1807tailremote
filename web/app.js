@@ -583,6 +583,7 @@ function startViewer() {
 
   initOverlay({
     getHost,
+    getDisplay,
     getPrefs,
     getPanels: () => panels,
     getTransfer: () => transfer,
@@ -653,6 +654,11 @@ function startViewer() {
   $('switchDirection').onclick = () => connect(true);
   $('keepDirection').onclick = () => showConnection(t('conn.kept'), true);
   $('reconnect').onclick = load;
+  $('chooseDisplay').onclick = () => $('displayButton').click();
+  $('moreControls').onclick = () => {
+    const expanded = $('toolbar').classList.toggle('mobile-expanded');
+    $('moreControls').setAttribute('aria-expanded', String(expanded));
+  };
   $('fallbackH264Button').onclick = () => {
     if (hostUpdating || !display || !prefs) return;
     resetStartupRecovery();

@@ -93,6 +93,7 @@ export function clearCompletedUpdateVersion() {
 
 export function initOverlay({
   getHost,
+  getDisplay,
   getPrefs,
   getPanels,
   getTransfer,
@@ -118,6 +119,7 @@ export function initOverlay({
   let aiCopyResetTimer = null;
   let slowConnectTimer;
   let slowConnectPoll;
+  let connectionDeadline;
   let activeTouchCursorShape = 'default';
 
   completedUpdateVersion = sessionStorage.getItem('tailremote-updated-version');
@@ -340,6 +342,11 @@ export function initOverlay({
   showConnection = (title, failed = false, aiDiag = null) => {
     if (hostUpdating) return;
     $('connectionSub').hidden = true;
+    const target = getDisplay?.();
+    $('connectionTarget').textContent = [getHost()?.name, target?.name || target?.id].filter(Boolean).join(' · ');
+    $('connectionTarget').hidden = !target;
+    $('connectionDetails').hidden = true;
+    $('connectionDetails').open = false;
     clearConnectOverlay();
     $('connection').hidden = false;
     $('connection').classList.remove('ended');
@@ -356,6 +363,7 @@ export function initOverlay({
     $('addVirtualButton').hidden = true;
     $('fallbackH264Button').hidden = true;
     $('reconnect').hidden = !failed;
+    $('chooseDisplay').hidden = !failed || !target;
     const copyBtn = $('copyForAI');
     clearTimeout(aiCopyResetTimer);
     aiCopyResetTimer = null;
@@ -376,6 +384,7 @@ export function initOverlay({
   clearSlowConnect = () => {
     clearTimeout(slowConnectTimer);
     clearInterval(slowConnectPoll);
+    clearTimeout(connectionDeadline);
     slowConnectTimer = null;
     slowConnectPoll = null;
     $('fallbackH264Button').hidden = true;
@@ -383,12 +392,40 @@ export function initOverlay({
 
   startSlowConnectDiag = (session) => {
     clearSlowConnect();
+    const startedAt = Date.now();
+    const canFallback = () => {
+      const prefs = getPrefs();
+      const codecs = getHost()?.codecs || [];
+      return prefs && (!codecs.length || codecs.includes('H264')) && (prefs.codec !== 'H264' || !prefs.dataSaver);
+    };
+    const showProgress = () => {
+      const ice = session.pc.iceConnectionState || 'new';
+      const connected = ice === 'connected' || ice === 'completed';
+      const sub = $('connectionSub');
+      sub.textContent = t(connected ? 'conn.progressVideo' : session.id ? 'conn.progressPeer' : 'conn.progressOffer',
+        { seconds: Math.floor((Date.now() - startedAt) / 1000) });
+      sub.hidden = false;
+    };
+    showProgress();
+    // Independent of getStats: a stalled browser API must not stall recovery UI.
+    connectionDeadline = setTimeout(() => {
+      if (hostUpdating || getCurrent() !== session || $('connection').hidden) return;
+      showConnection(t('conn.timeout'), true, {
+        context: 'WebRTC startup', error: 'No first video frame within 20 seconds',
+      });
+      $('connectionSub').textContent = t('conn.timeoutHelp');
+      $('connectionSub').hidden = false;
+      $('connectionDetails').hidden = false;
+      $('connectionDiagnostic').textContent = `ICE: ${session.pc.iceConnectionState || 'new'} · ${session.pc.connectionState || 'new'}`;
+      $('fallbackH264Button').hidden = !canFallback();
+    }, 20000);
     const updateDiag = async () => {
       if (hostUpdating || getCurrent() !== session || $('connection').hidden || $('connection').classList.contains('failed')) {
         clearSlowConnect();
         return;
       }
       const ice = session.pc.iceConnectionState || 'new';
+      showProgress();
       let pkts = 0;
       let decoded = 0;
       try {
@@ -403,20 +440,9 @@ export function initOverlay({
         }
       } catch {}
       if (hostUpdating || getCurrent() !== session || $('connection').hidden || $('connection').classList.contains('failed')) return;
-      const sub = $('connectionSub');
-      if (ice !== 'connected' && ice !== 'completed') {
-        sub.textContent = t('conn.diagIce', { state: ice });
-      } else if (pkts === 0) {
-        sub.textContent = t('conn.diagNoVideo');
-      } else {
-        sub.textContent = t('conn.diagDecode', { pkts, decoded });
-      }
-      sub.hidden = false;
-      const host = getHost();
-      const prefs = getPrefs();
-      const hostCodecs = Array.isArray(host?.codecs) ? host.codecs : [];
-      const canH264 = hostCodecs.length === 0 || hostCodecs.includes('H264');
-      $('fallbackH264Button').hidden = !(prefs && canH264 && (prefs.codec !== 'H264' || !prefs.dataSaver));
+      $('connectionDetails').hidden = false;
+      $('connectionDiagnostic').textContent = `ICE: ${ice} · packets: ${pkts} · frames: ${decoded}`;
+      $('fallbackH264Button').hidden = !canFallback();
     };
     slowConnectTimer = setTimeout(() => {
       slowConnectTimer = null;

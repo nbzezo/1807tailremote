@@ -224,6 +224,7 @@ export function installPanels({
   $('sessionButton').onclick = () => {
     if (!openPanel(t('ux.session'), $('sessionButton'))) return;
     content.append(el('h3', getHost()?.name || 'TailRemote'));
+    if (getDisplay()?.name) content.append(el('p', getDisplay().name, 'sessionTarget'));
     if (touchViewer) {
       const help = el('button', t('ux.gestures'));
       help.onclick = () => { closePanel(); showGestureHelp(); };

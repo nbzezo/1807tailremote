@@ -137,7 +137,12 @@
             </svg>
           </div>
           <div id="connectionTitle" data-i18n="conn.connecting">Connecting to your desktop…</div>
+          <div id="connectionTarget" class="connectionTarget" hidden></div>
           <div id="connectionSub" class="connectionSub" hidden></div>
+          <details id="connectionDetails" hidden>
+            <summary data-i18n="conn.details">Connection details</summary>
+            <div id="connectionDiagnostic"></div>
+          </details>
           <form id="authForm" class="authForm" hidden>
             <input
               id="authToken"
@@ -156,21 +161,23 @@
             <button id="switchDirection" hidden data-i18n="conn.switchDirection">Disconnect and switch</button>
             <button id="keepDirection" hidden data-i18n="conn.cancel">Cancel</button>
             <button id="reconnect" hidden data-i18n="conn.reconnect">Reconnect</button>
+            <button id="chooseDisplay" type="button" hidden data-i18n="conn.chooseDisplay">Choose another screen or window</button>
             <button id="copyForAI" type="button" hidden data-i18n="ai.copy">Copy for AI</button>
-            <button id="fallbackH264Button" hidden data-i18n="conn.tryH264">Try H.264 (Low Bitrate)</button>
+            <button id="fallbackH264Button" hidden data-i18n-title="conn.compatibilityHint"><span data-i18n="conn.tryH264">Try compatibility mode</span><small data-i18n="conn.compatibilityHint">H.264 · lower bitrate</small></button>
             <button id="addVirtualButton" hidden data-i18n="conn.addVirtual">Add virtual display</button>
           </div>
         </div>
       </div>
       <button type="button" id="windowNotice" hidden></button>
       <nav id="toolbar" aria-label="Desktop controls" data-i18n-aria="toolbar.aria">
+        <button id="moreControls" type="button" aria-expanded="false" data-i18n="ux.tools">Tools</button>
         <button id="pinBarButton" class="iconOnly" aria-pressed="false" aria-label="Pin toolbar" data-i18n-aria="toolbar.pin" title="Pin toolbar (keep visible)" data-i18n-title="toolbar.pinTitle">
           <svg class="icon pinIcon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M5.5 2.75h5l-.75 4 1.75 2H4.5l1.75-2-.75-4Z" />
             <path d="M8 8.75v4.5" />
           </svg>
         </button>
-        <button id="displayButton" aria-haspopup="dialog" aria-expanded="false">
+        <button id="displayButton" aria-haspopup="dialog" aria-expanded="false" aria-label="Display" data-i18n-aria="toolbar.display">
           <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="1.75" y="2.5" width="12.5" height="8.5" rx="1.5" />
             <path d="M5.5 13.75h5M8 11v2.75" />

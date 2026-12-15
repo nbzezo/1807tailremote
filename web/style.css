@@ -2025,3 +2025,27 @@ body.touch-mode #viewer:has(#mouseDock:not([hidden])) #transferStack {
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+
+.connectionTarget, .sessionTarget { color: #d4d4d8; overflow-wrap: anywhere; font-size: 14px; }
+#connectionDetails { color: #bfc5d0; font-size: 13px; width: 100%; }
+#connectionDetails summary { cursor: pointer; padding: 12px; }
+#connectionDiagnostic { padding: 8px; overflow-wrap: anywhere; }
+#connection #chooseDisplay { border: 1px solid #52525b; background: #27272a; color: #f4f4f5; }
+#fallbackH264Button small { display: block; margin-top: 4px; font-size: 12px; color: #bfc5d0; }
+#toolbar #moreControls { display: none; }
+#connection { overflow-y: auto; }
+.connectionCard { box-sizing: border-box; width: min(100%, 380px); margin-block: auto; }
+@media (any-pointer: coarse), (max-width: 720px) {
+  #toolbar { gap: 2px; padding: 6px; max-width: calc(100vw - 24px); }
+  #toolbar button { min-height: 44px; padding-inline: 10px; }
+  #toolbar #moreControls { display: inline-flex; order: 10; }
+  #toolbar:not(.mobile-expanded) :is(#pinBarButton, #qualityButton, #sound, #keyboardButton, .keyboardModeControl) { display: none; }
+  #toolbar.mobile-expanded .keyboardModeControl { flex-basis: 100%; justify-content: center; }
+  #viewer:has(#connection:not([hidden])) :is(#mouseDock, #dockKeyboard, #keyBar, #windowNotice) { display: none !important; }
+  #viewer:has(#connection:not([hidden])) #toolbar > :not(#displayButton):not(#sessionButton) { display: none !important; }
+  #connection { padding: 88px 16px 20px; touch-action: pan-y; }
+  .connectionCard { padding: 20px; gap: 12px; }
+  #connectionTitle { font-size: 20px; line-height: 1.35; }
+  .connectionActions { width: 100%; }
+  .connectionActions button { width: 100%; }
+}
