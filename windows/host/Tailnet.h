@@ -41,6 +41,8 @@ bool reverseActive(const std::string& dns, bool switchDirection);
 std::string deviceName();
 std::string deviceType();
 bool launchAtLogin();
+bool keepAwake();
+bool setKeepAwake(bool enabled, std::string* err = nullptr);
 void ensureDefaultLaunchAtLogin();
 // UI language preference saved in settings.json: "system" or a concrete code ("en", "vi", ...).
 std::string languagePreference();

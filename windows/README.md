@@ -36,3 +36,13 @@ ctest --test-dir "$env:LOCALAPPDATA\TailRemoteBuild\build-x64" -C Release --outp
 Pass `-HttpTests` to build `tailremote-http-test.exe` for the raw TCP HTTP contract suite in `tests/windows/test_http_contract.py`.
 
 To run the native Win32 panel UI smoke test in an interactive Windows session, run `tests/gui/windows_ui_smoke.ps1`.
+
+## Keep awake while waiting
+
+Right-click the TailRemote system tray icon and toggle **Keep awake while waiting for connections**.
+This is **off by default**. The choice is saved in the shared machine settings and applies to both
+portable and service hosts within about one second, without restarting. When enabled, the host
+prevents automatic idle sleep while running; the display may still turn off while waiting.
+Turning it off restores normal idle sleep behavior, except during an active remote session.
+Exiting the host releases its power request. Manual Sleep and the configured lid-close action
+still apply. Keeping a laptop awake on battery increases power consumption.

@@ -129,7 +129,20 @@ std::string skippedUpdateVersion() {
         return v.str();
     return {};
 }
+bool keepAwake() {
+    auto doc = settings::read();
+    auto value = doc["keepAwake"];
+    return value.isBool() && value.boolean(); // Opt in; missing/invalid settings default to off.
+}
+bool setKeepAwake(bool enabled, std::string* err) {
+    return settings::update([&](MutJsonVal root) {
+        root.set("keepAwake", enabled);
+    }, err);
+}
 bool saveSettings(JsonVal settings, std::string* err) {
+    if (auto awake = settings["keepAwake"]; awake.isBool()) {
+        if (!setKeepAwake(awake.boolean(), err)) return false;
+    }
     if (auto login = settings["launchAtLogin"]; login.isBool()) {
         if (login.boolean()) {
             auto cmd = loginCommand();

@@ -115,6 +115,7 @@ constexpr Table kEn = {
     "{n}h ago",
     "{n}d ago",
     "Language",
+    "Keep awake while waiting for connections",
 
     // English-only technical errors
     "Enabled, but no active IPv4 network interface was found.",
@@ -218,7 +219,8 @@ constexpr Table kZhHans = {
     "{n} 分钟前",
     "{n} 小时前",
     "{n} 天前",
-    "语言"
+    "语言",
+    "等待连接时保持唤醒"
 };
 
 constexpr Table kZhHant = {
@@ -307,7 +309,8 @@ constexpr Table kZhHant = {
     "{n} 分鐘前",
     "{n} 小時前",
     "{n} 天前",
-    "語言"
+    "語言",
+    "等待連線時保持喚醒"
 };
 
 constexpr Table kJa = {
@@ -396,7 +399,8 @@ constexpr Table kJa = {
     "{n}分前",
     "{n}時間前",
     "{n}日前",
-    "言語"
+    "言語",
+    "接続待機中のスリープを防止"
 };
 
 constexpr Table kKo = {
@@ -485,7 +489,8 @@ constexpr Table kKo = {
     "{n}분 전",
     "{n}시간 전",
     "{n}일 전",
-    "언어"
+    "언어",
+    "연결 대기 중 절전 방지"
 };
 
 constexpr Table kDe = {
@@ -574,7 +579,8 @@ constexpr Table kDe = {
     "vor {n} Min.",
     "vor {n} Std.",
     "vor {n} T.",
-    "Sprache"
+    "Sprache",
+    "Beim Warten auf Verbindungen wach bleiben"
 };
 
 constexpr Table kFr = {
@@ -663,7 +669,8 @@ constexpr Table kFr = {
     "il y a {n} min",
     "il y a {n} h",
     "il y a {n} j",
-    "Langue"
+    "Langue",
+    "Rester éveillé en attente de connexion"
 };
 
 constexpr Table kEs = {
@@ -752,7 +759,8 @@ constexpr Table kEs = {
     "hace {n} min",
     "hace {n} h",
     "hace {n} d",
-    "Idioma"
+    "Idioma",
+    "Mantener activo mientras espera conexiones"
 };
 
 constexpr Table kPt = {
@@ -841,7 +849,8 @@ constexpr Table kPt = {
     "há {n} min",
     "há {n} h",
     "há {n} d",
-    "Idioma"
+    "Idioma",
+    "Manter ativo enquanto aguarda conexões"
 };
 
 constexpr Table kVi = {
@@ -930,13 +939,14 @@ constexpr Table kVi = {
     "{n} phút trước",
     "{n} giờ trước",
     "{n} ngày trước",
-    "Ngôn ngữ"
+    "Ngôn ngữ",
+    "Giữ máy thức để chờ kết nối"
 };
 
 static_assert(kEn[static_cast<size_t>(Key::Count) - 1] != nullptr, "kEn must cover all keys");
-static_assert(kVi[static_cast<size_t>(Key::TrayLanguage)] != nullptr &&
-                  kPt[static_cast<size_t>(Key::TrayLanguage)] != nullptr,
-              "Localized tables must reach TrayLanguage");
+static_assert(kVi[static_cast<size_t>(Key::TrayKeepAwake)] != nullptr &&
+                  kPt[static_cast<size_t>(Key::TrayKeepAwake)] != nullptr,
+              "Localized tables must reach TrayKeepAwake");
 static_assert(kZhHans[static_cast<size_t>(Key::DirectStatusNoInterface)] == nullptr &&
                   kVi[static_cast<size_t>(Key::DirectStatusNoInterface)] == nullptr,
               "Non-English tables omit English-only technical errors and fall back to kEn");

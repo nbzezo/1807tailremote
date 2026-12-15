@@ -118,6 +118,8 @@ LRESULT CALLBACK messages(HWND window, UINT msg, WPARAM w, LPARAM l) {
         AppendMenuW(menu, MF_STRING, 1, tv::i18n::tr(lang, tv::i18n::Key::TrayOpen).c_str());
         if (tv::updater::updatesEnabled())
             AppendMenuW(menu, MF_STRING, 3, tv::i18n::tr(lang, tv::i18n::Key::TrayCheckUpdates).c_str());
+        AppendMenuW(menu, MF_STRING | (tv::keepAwake() ? MF_CHECKED : MF_UNCHECKED), 4,
+                    tv::i18n::tr(lang, tv::i18n::Key::TrayKeepAwake).c_str());
         // Language submenu: "Follow System" plus every supported language (ids 100+index).
         constexpr UINT kLanguageCmdBase = 100;
         const auto& languages = tv::i18n::allOptions();
@@ -140,6 +142,11 @@ LRESULT CALLBACK messages(HWND window, UINT msg, WPARAM w, LPARAM l) {
         DestroyMenu(menu); // also destroys the attached language submenu
         if (choice == 1) panel();
         if (choice == 3) panel(L"--check-updates");
+        if (choice == 4) {
+            std::string error;
+            if (!tv::setKeepAwake(!tv::keepAwake(), &error))
+                MessageBoxW(window, tv::i18n::toWide(error).c_str(), L"TailRemote", MB_OK | MB_ICONERROR);
+        }
         if (choice == 2 && IsWindow(window)) DestroyWindow(window);
         if (choice >= int(kLanguageCmdBase) && size_t(choice) - kLanguageCmdBase < languages.size()) {
             // The open panel picks the new language up from /api/status on its next poll.

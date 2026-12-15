@@ -255,6 +255,7 @@ void registerCommonRoutes(http::Server& srv, bool isDirect, const bool& test,
         payload.set("connections", static_cast<uint64_t>(sessions.size()))
                .set("networkError", net.error)
                .set("launchAtLogin", launchAtLogin())
+               .set("keepAwake", keepAwake())
                .set("language", lang)
                .set("languagePreference", langPref)
                .set("remoteUnlock", serviceInstalled())

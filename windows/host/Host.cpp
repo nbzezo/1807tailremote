@@ -766,6 +766,8 @@ bool serve(bool test, std::atomic_bool& quitting, void* fixtureWindow, const cha
         if (!test && !stop.stop_requested() && !quitting) refresh();
         unsigned ticks = 0;
         bool powerActive = false;
+        EXECUTION_STATE powerState = ES_CONTINUOUS;
+        bool waitingAwake = false;
         while (!stop.stop_requested() && !quitting) {
             Sleep(200);
             bool hasSessions = false;
@@ -811,9 +813,16 @@ bool serve(bool test, std::atomic_bool& quitting, void* fixtureWindow, const cha
                     transfer.syncSequence();
                     if (!test) updaterMgr.checkIfStale(resolvedLanguage(), skippedUpdateVersion());
                 }
-                SetThreadExecutionState(powerActive
-                    ? (ES_CONTINUOUS | ES_DISPLAY_REQUIRED | ES_SYSTEM_REQUIRED)
-                    : ES_CONTINUOUS);
+            }
+            // Read shared preferences once per second, including changes from the user tray
+            // when this host runs in the SYSTEM service session.
+            if (!test && (ticks == 1 || ticks % 5 == 0)) waitingAwake = keepAwake();
+            const EXECUTION_STATE desiredPower = ES_CONTINUOUS
+                | ((hasSessions || waitingAwake) ? ES_SYSTEM_REQUIRED : 0)
+                | (hasSessions ? ES_DISPLAY_REQUIRED : 0);
+            if (desiredPower != powerState) {
+                // Retain the previous state on failure so the next tick retries.
+                if (SetThreadExecutionState(desiredPower)) powerState = desiredPower;
             }
             if (!test && directBindPending.load(std::memory_order_acquire) && ticks % 10 == 0) {
                 std::lock_guard dlock(directServerMutex);
@@ -865,7 +874,7 @@ bool serve(bool test, std::atomic_bool& quitting, void* fixtureWindow, const cha
             }
             if ((online && ticks % 100 == 0) || (!online && ticks % 40 == 0)) refresh();
         }
-        if (powerActive) SetThreadExecutionState(ES_CONTINUOUS);
+        if (powerState != ES_CONTINUOUS) SetThreadExecutionState(ES_CONTINUOUS);
         server.stop();
     });
     if (options && options->listening) options->listening(port);
