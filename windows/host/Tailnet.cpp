@@ -1,6 +1,10 @@
 #include "Tailnet.h"
 #include "WinFs.h"
+#include "ServePorts.h"
+#include <winsock2.h>
+#include <ws2tcpip.h>
 #include <windows.h>
+#include <iphlpapi.h>
 #include <shlobj.h>
 #include <algorithm>
 #include <thread>
@@ -11,6 +15,28 @@ struct Handle {
     HANDLE h = nullptr;
     ~Handle() { if (h && h != INVALID_HANDLE_VALUE) CloseHandle(h); }
 };
+
+bool listeningPorts(std::vector<int>& ports) {
+    // Also avoid listeners outside Tailscale Serve (including Direct Network).
+    for (ULONG family : {ULONG(AF_INET), ULONG(AF_INET6)}) {
+        DWORD size = 0;
+        auto status = GetExtendedTcpTable(nullptr, &size, FALSE, family, TCP_TABLE_OWNER_PID_LISTENER, 0);
+        if (status != ERROR_INSUFFICIENT_BUFFER) return false;
+        std::vector<unsigned char> buffer(size);
+        status = GetExtendedTcpTable(buffer.data(), &size, FALSE, family, TCP_TABLE_OWNER_PID_LISTENER, 0);
+        if (status != NO_ERROR) return false;
+        if (family == AF_INET) {
+            auto table = reinterpret_cast<MIB_TCPTABLE_OWNER_PID*>(buffer.data());
+            for (DWORD i = 0; i < table->dwNumEntries; ++i)
+                ports.push_back(ntohs(static_cast<u_short>(table->table[i].dwLocalPort)));
+        } else {
+            auto table = reinterpret_cast<MIB_TCP6TABLE_OWNER_PID*>(buffer.data());
+            for (DWORD i = 0; i < table->dwNumEntries; ++i)
+                ports.push_back(ntohs(static_cast<u_short>(table->table[i].dwLocalPort)));
+        }
+    }
+    return true;
+}
 } // namespace
 
 std::wstring executableDirectory() {
@@ -156,10 +182,10 @@ TailnetResult readTailnet() {
     return out;
 }
 
-bool configureServe(const Tailnet& net, std::string& err, TailnetErrKind* kindOut) {
+bool configureServe(Tailnet& net, std::string& err, TailnetErrKind* kindOut, TailnetCommand command) {
     if (kindOut) *kindOut = TailnetErrKind::None;
     std::string raw;
-    if (!tailscale(L"serve status --json", raw, err, kindOut)) return false;
+    if (!command(L"serve status --json", raw, err, kindOut)) return false;
     auto configDoc = JsonDoc::parse(raw);
     auto config = configDoc.root();
     auto failFatal = [&](const char* msg) {
@@ -167,17 +193,28 @@ bool configureServe(const Tailnet& net, std::string& err, TailnetErrKind* kindOu
         err = msg;
         return false;
     };
-    if (config["AllowFunnel"][net.authority].boolean(false))
-        return failFatal("Port 7443 has public Funnel access enabled");
-    const std::string target = "http://127.0.0.1:17581";
-    if (auto webEntry = config["Web"][net.authority]; webEntry.isObject()) {
-        if (webEntry["Handlers"]["/"].str("Proxy") == target) return true;
-        return failFatal("Tailscale port 7443 is already in use");
+    if (!config.isObject()) return failFatal("Invalid Tailscale Serve status");
+    const auto colon = net.authority.rfind(':');
+    if (colon == std::string::npos) return failFatal("Tailscale DNS unavailable");
+    const auto dns = net.authority.substr(0, colon);
+    if (int port = existingServePort(config, dns)) {
+        net.authority = serveAuthority(dns, port);
+        return true;
     }
-    if (config["TCP"].contains("7443")) return failFatal("Port 7443 is occupied");
     if (net.certDomains.empty())
         return failFatal("Enable MagicDNS and HTTPS Certificates in your Tailscale Admin Console (https://login.tailscale.com/admin/dns).");
-    std::string ignored;
-    return tailscale(L"serve --bg --https=7443 http://127.0.0.1:17581", ignored, err, kindOut);
+    std::vector<int> listeners;
+    if (!listeningPorts(listeners))
+        return failFatal("Cannot inspect local TCP listeners for a free Tailscale HTTPS port");
+    for (int port : kServePorts) {
+        if (!freeServePort(config, dns, port)) continue;
+        if (std::find(listeners.begin(), listeners.end(), port) != listeners.end()) continue;
+        std::string ignored;
+        if (!command(L"serve --bg --https=" + std::to_wstring(port) +
+                      L" http://127.0.0.1:17581", ignored, err, kindOut)) return false;
+        net.authority = serveAuthority(dns, port);
+        return true;
+    }
+    return failFatal("All Tailscale HTTPS ports are occupied (7443, 8443, 9443, 10443). Existing services were left unchanged.");
 }
 } // namespace tv

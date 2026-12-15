@@ -5,6 +5,12 @@ Install via the single-file `1807TailRemote-<version>-windows-x64-setup.exe` ins
 The product is displayed as **1807TailRemote**, with publisher **nbzezo**.
 Open **About 1807TailRemote** from the tray menu for the version, source commit and attribution.
 
+### Tailscale HTTPS port conflicts
+
+The Windows host tries `7443`, `8443`, `9443`, then `10443`, skipping existing Tailscale Serve/Funnel configurations and local TCP listeners. It reuses an existing private TailRemote mapping after restart, even when `7443` becomes free. Other services are left unchanged; if all four ports are occupied, setup reports an error.
+
+The panel URL and QR code use the selected port. Updated Windows clients discover these ports automatically, including reverse-control checks and Wake-on-LAN relays. Older clients that only discover `7443` must open the host's displayed URL manually, or upgrade. Tailnet ACLs/grants must permit the selected TCP port for viewers; this feature does not change those policies.
+
 ## Command-line build
 
 Use PowerShell, CMake 3.24+, Visual Studio 2022 C++ Build Tools with the target architecture and a recent Windows 10/11 SDK. The IDE is optional. The build script verifies downloaded SDKs and headers and writes intermediate files under LocalAppData/TailRemoteBuild.

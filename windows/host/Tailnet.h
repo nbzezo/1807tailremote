@@ -51,6 +51,8 @@ bool setLanguagePreference(std::string_view pref, std::string* err = nullptr);
 std::string resolvedLanguage();
 std::string skippedUpdateVersion();
 bool saveSettings(JsonVal, std::string* err = nullptr);
-bool configureServe(const Tailnet&, std::string& err, TailnetErrKind* kindOut = nullptr);
+using TailnetCommand = bool (*)(std::wstring, std::string&, std::string&, TailnetErrKind*);
+bool configureServe(Tailnet&, std::string& err, TailnetErrKind* kindOut = nullptr,
+                    TailnetCommand command = tailscale);
 std::wstring executableDirectory();
 } // namespace tv
