@@ -219,6 +219,65 @@ test('browser mode cancels uncommitted composition on blur', async () => {
   assert.equal(sent.filter(e => e.type === 'text').length, 0);
 });
 
+test('Android incremental Vietnamese replacements produce tuấn instead of appended syllables', () => {
+  const { sent, softKeyboard, dispatchText } = createStageHarness();
+  for (const text of ['t', 'tu', 'tua', 'tuâ', 'tuấ', 'tuấn']) {
+    softKeyboard.value = '\u200b' + text;
+    dispatchText('input', { inputType: 'insertText', isComposing: false });
+    assert.equal(softKeyboard.value, '\u200b' + text, 'IME context must survive each input');
+  }
+  let remote = '';
+  for (const event of sent) {
+    if (event.type === 'text') remote += event.text;
+    if (event.type === 'key' && event.action === 'down' && event.code === 'Backspace') remote = [...remote].slice(0, -1).join('');
+  }
+  assert.equal(remote, 'tuấn');
+});
+
+test('mobile replacement deletion is mirrored once and duplicate final input is ignored', () => {
+  const { sent, softKeyboard, dispatchText } = createStageHarness();
+  softKeyboard.value = '\u200btuâ';
+  dispatchText('input', { isComposing: false });
+  let prevented = false;
+  dispatchText('beforeinput', { inputType: 'deleteContentBackward', cancelable: true,
+    preventDefault() { prevented = true; } });
+  assert.equal(prevented, false, 'native deletion must update retained IME context');
+  softKeyboard.value = '\u200btu';
+  dispatchText('input', { inputType: 'deleteContentBackward', isComposing: false });
+  softKeyboard.value = '\u200btuấn';
+  dispatchText('input', { inputType: 'insertReplacementText', isComposing: false });
+  const count = sent.length;
+  dispatchText('input', { inputType: 'insertText', isComposing: false });
+  assert.equal(sent.length, count);
+  assert.equal(sent.filter(e => e.code === 'Backspace' && e.action === 'down').length, 1);
+  assert.deepEqual(sent.filter(e => e.type === 'text').map(e => e.text), ['tuâ', 'ấn']);
+});
+
+test('compositionstart guards premature input with isComposing false until compositionend', async () => {
+  const { sent, softKeyboard, dispatchText } = createStageHarness();
+  dispatchText('compositionstart');
+  softKeyboard.value = '\u200btuâ';
+  dispatchText('input', { isComposing: false });
+  assert.equal(sent.length, 0);
+  softKeyboard.value = '\u200btuấn';
+  dispatchText('compositionend');
+  dispatchText('input', { isComposing: false });
+  await new Promise(resolve => setTimeout(resolve, 5));
+  assert.deepEqual(sent, [{ type: 'text', text: 'tuấn' }]);
+});
+
+test('navigation discards mobile replacement context before moving the remote caret', () => {
+  const { sent, softKeyboard, dispatchText, dispatchTextKey } = createStageHarness({ keyboardMode: () => 'browser' });
+  softKeyboard.value = '\u200btuấn';
+  dispatchText('input', { isComposing: false });
+  dispatchTextKey('keydown', { code: 'ArrowLeft', key: 'ArrowLeft' });
+  dispatchTextKey('keyup', { code: 'ArrowLeft', key: 'ArrowLeft' });
+  assert.equal(softKeyboard.value, '\u200b');
+  softKeyboard.value = '\u200ba';
+  dispatchText('input', { isComposing: false });
+  assert.equal(sent.some(e => e.code === 'Backspace'), false);
+});
+
 test('browser mode keeps navigation physical and releases held shortcuts on blur', () => {
   const { sent, dispatchTextKey, dispatchText } = createStageHarness({ keyboardMode: () => 'browser' });
   assert.equal(dispatchTextKey('keydown', { code: 'ArrowLeft', key: 'ArrowLeft' }).prevented, true);

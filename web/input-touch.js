@@ -333,7 +333,12 @@ export function installTouchInput({
   const spacer = '\u200b';
   let compositionTimer = 0;
   let compositionCancelled = false;
+  let composing = false;
+  let sentText = '';
+  const segmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
+  const characters = (text) => segmenter ? [...segmenter.segment(text)].map(part => part.segment) : [...text];
   function resetField() {
+    sentText = '';
     softKeyboard.value = spacer;
     if (typeof softKeyboard.setSelectionRange === 'function') {
       softKeyboard.setSelectionRange(1, 1);
@@ -341,6 +346,7 @@ export function installTouchInput({
   }
   function cancelSoftKeyboard() {
     compositionCancelled = true;
+    composing = false;
     if (compositionTimer) {
       clearTimeout(compositionTimer);
       compositionTimer = 0;
@@ -348,8 +354,8 @@ export function installTouchInput({
     if (softKeyboard) resetField();
   }
   function flushText() {
-    const value = softKeyboard.value.replace(/^\u200b/, '');
-    if (value) {
+    const value = softKeyboard.value.replace(/^\u200b/, '').normalize('NFC');
+    if (value || sentText) {
       if (latched.size && /^[a-z\d]$/i.test(value)) {
         const code = /[a-z]/i.test(value) ? 'Key' + value.toUpperCase() : 'Digit' + value;
         const mods = modifiers();
@@ -373,9 +379,19 @@ export function installTouchInput({
           }
           keyTap(code);
         }
+        resetField();
+        return;
       } else {
+        // Mobile keyboards can replace a previously committed syllable without
+        // composition events. Preserve their editable context and mirror the edit,
+        // rather than clearing the field and appending the replacement again.
+        const previous = characters(sentText);
+        const next = characters(value);
+        let prefix = 0;
+        while (prefix < previous.length && prefix < next.length && previous[prefix] === next[prefix]) prefix++;
+        for (let i = prefix; i < previous.length; i++) keyTap('Backspace');
         let chunk = '';
-        for (const character of value) {
+        for (const character of next.slice(prefix).join('')) {
           if (chunk.length + character.length > 1024) {
             send({ type: 'text', text: chunk });
             chunk = '';
@@ -386,19 +402,21 @@ export function installTouchInput({
         if (latched.size) clearLatched?.();
       }
     }
-    resetField();
+    sentText = value;
   }
   softKeyboard.addEventListener('beforeinput', (event) => {
-    if (event.isComposing) return;
+    if (event.isComposing || composing) return;
     const special = {
       deleteContentBackward: 'Backspace',
       deleteContentForward: 'Delete',
       insertLineBreak: 'Enter',
       insertParagraph: 'Enter',
     }[event.inputType];
+    if ((special === 'Backspace' || special === 'Delete') && sentText) return;
     if (special && event.cancelable) {
       event.preventDefault();
       keyTap(special);
+      resetField();
     }
   });
   softKeyboard.addEventListener('focus', () => {
@@ -406,9 +424,10 @@ export function installTouchInput({
   });
   softKeyboard.addEventListener('compositionstart', () => {
     compositionCancelled = false;
+    composing = true;
   });
   softKeyboard.addEventListener('input', (event) => {
-    if (event.isComposing) return;
+    if (event.isComposing || composing) return;
     if (compositionCancelled) {
       if (event.inputType === 'insertFromComposition' || event.inputType === 'insertCompositionText') {
         resetField();
@@ -419,6 +438,7 @@ export function installTouchInput({
     flushText();
   });
   softKeyboard.addEventListener('compositionend', () => {
+    composing = false;
     if (compositionCancelled) {
       resetField();
       return;

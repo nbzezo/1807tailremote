@@ -700,6 +700,7 @@ export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboa
     return { x: clamp(x), y: clamp(y) };
   }
   function pointer(action, button, flags = 0, detail = 0) {
+    if (action === 'down') cancelSoftKeyboard();
     if (action === 'down') {
       const now = performance.now();
       const frame = zoom.frame;
@@ -896,12 +897,16 @@ export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboa
   });
   for (const type of ['keydown', 'keyup']) softKeyboard.addEventListener(type, (event) => {
     if (event.isComposing || event.keyCode === 229) {
-      if (!browserKeyboard()) warnIme();
       return;
     }
     const shortcut = event.ctrlKey || event.metaKey || (event.altKey && !event.getModifierState?.('AltGraph'));
     const textKey = event.key === 'Dead' || [...(event.key || '')].length === 1;
     if (browserKeyboard() && !shortcut && textKey) return;
+    // Let the editable target apply deletions so mobile IME replacement ranges
+    // and physical Backspace both update the same retained text context.
+    if (!shortcut && (event.key === 'Backspace' || event.key === 'Delete') &&
+        (browserKeyboard() || !event.code || event.code === 'Unidentified')) return;
+    if (type === 'keydown' && !modifierBits[event.code]) cancelSoftKeyboard();
     hardwareKey(event);
   });
   window.addEventListener('paste', (event) => {
