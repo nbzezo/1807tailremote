@@ -354,7 +354,7 @@ function startViewer() {
         location.pathname.split('/')[1] === 'display'
           ? decodeURIComponent(location.pathname.split('/')[2] || '')
           : null;
-      if (routeID?.startsWith('win-')) {
+      if (routeID?.startsWith('win-') && !host.displays.some((item) => item.id === routeID)) {
         const result = await api('/api/status?windows=1');
         if (!isSelectionCurrent(generation)) return;
         const source = result.windows?.find((item) => item.id === routeID);
