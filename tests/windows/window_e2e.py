@@ -136,7 +136,9 @@ def run(host_path, tmp):
             raise AssertionError((expr, js('[location.pathname,document.body.innerText.slice(0,400),document.querySelector("video")?.videoWidth]'), windows()))
 
         def video(source):
+            started = time.monotonic()
             wait(f'location.pathname.endsWith("{source["id"]}") && document.querySelector("video")?.readyState >= 2 && document.querySelector("video").videoWidth === {source["pixelWidth"] & ~1}')
+            print('Wait for video (ms)', round((time.monotonic() - started) * 1000), flush=True)
             time.sleep(.5)
             print('video', source['name'], js('document.querySelector("video").videoWidth'), flush=True)
 
@@ -162,6 +164,10 @@ def run(host_path, tmp):
 
         call('Page.navigate', url=url + '/display/' + source['id'])
         video(source)
+        with urllib.request.urlopen(url + '/api/status', timeout=4) as response:
+            session = json.load(response)['sessions'][0]
+            assert session['capture'] == 'wgc_bridge', session.get('capture')
+        js('window.initialStream = document.querySelector("video").srcObject')
         for _ in range(12):
             command(target, 'focus')
             time.sleep(.25)
@@ -177,6 +183,7 @@ def run(host_path, tmp):
         verify()
         js('document.querySelector("#windowNotice").click()')
         video(dialog)
+        assert js('document.querySelector("video").srcObject === window.initialStream'), 'Window switch renegotiated WebRTC'
         verify('Dialog')
         command(target, 'close')
         time.sleep(.1)

@@ -347,7 +347,12 @@ bool Session::switchDisplay(Display display, std::optional<int> fps, std::option
         std::lock_guard vlock(videoMutex_);
         vp = video_.get();
     }
-    if (!vp || display_.id.starts_with("win-") || display.id.starts_with("win-")) return false;
+    const bool windowSwitch = display.id.starts_with("win-");
+    if (!vp || display_.id.starts_with("win-") != windowSwitch) return false;
+    if (windowSwitch) {
+        if (!display.window) return false;
+        input_.release();
+    }
 
     const int prevFps = fps_;
     const int prevCap = maxBitrate_;
@@ -374,6 +379,10 @@ bool Session::switchDisplay(Display display, std::optional<int> fps, std::option
         return false;
     }
 
+    if (windowSwitch) {
+        input_.targetWindow(display.window, display.id);
+        if (IsWindowEnabled(display.window)) SetForegroundWindow(display.window);
+    }
     display_ = std::move(display);
     {
         std::lock_guard dlock(displayIdMutex_);

@@ -295,6 +295,8 @@ export function initSession({
     }
     try {
       if (!window.RTCPeerConnection) throw new Error(t('conn.noWebRTC'));
+      const started = performance.now();
+      const elapsed = () => Math.round(performance.now() - started);
       const pc = new RTCPeerConnection({ iceServers: [] });
       const channel = pc.createDataChannel('input');
       const mouseChannel = pc.createDataChannel('mouse', { ordered: false, maxRetransmits: 0 });
@@ -370,6 +372,7 @@ export function initSession({
         if (firstFrameReady) return;
         firstFrameReady = true;
         session.videoReady = true;
+        session.timing = [session.timing, 'Frame ' + elapsed() + ' ms'].filter(Boolean).join(' · ');
         clearFirstFrameWatchdog(session, true);
         const acknowledge = () => session.sendRaw('video-ready');
         if (channel.readyState === 'open') acknowledge();
@@ -486,6 +489,10 @@ export function initSession({
         lastConnState = pc.connectionState || 'none';
         lastIceState = pc.iceConnectionState || lastIceState;
         if (pc.connectionState === 'connected') {
+          if (!session.connectedAt) {
+            session.connectedAt = elapsed();
+            session.timing = [session.timing, 'RTC ' + session.connectedAt + ' ms'].filter(Boolean).join(' · ');
+          }
           clearAutoReconnect(true);
           if (!video.srcObject && stream.getVideoTracks().length > 0) video.srcObject = stream;
           ensureVideoPlaying();
@@ -561,7 +568,9 @@ export function initSession({
           request.maxHeight = maxH;
         }
       }
+      session.timing = 'Offer ' + elapsed() + ' ms';
       const answer = await api('/api/offer', 'POST', request);
+      session.timing += ' · Answer ' + elapsed() + ' ms';
       session.id = answer.sessionID;
       if (generation !== version) {
         retire(session);

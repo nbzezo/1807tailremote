@@ -277,6 +277,7 @@ void registerSessionRoutes(http::Server& srv, bool isDirect, const bool& test,
             }
             if (body["showCursor"].isBool()) showCursor = body.boolean("showCursor");
             auto outputs = available();
+            if (!test && displayID.starts_with("win-")) appendWindows(outputs);
             auto d = std::find_if(outputs.begin(), outputs.end(), [&](const auto& disp) { return disp.id == displayID; });
             if (d == outputs.end()) return replyError(res, "Display unavailable", 404);
             const Display targetDisplay = *d;

@@ -367,7 +367,7 @@ function startViewer() {
           ? decodeURIComponent(location.pathname.split('/')[2] || '')
           : null;
       if (routeID?.startsWith('win-') && !host.displays.some((item) => item.id === routeID)) {
-        const result = await api('/api/status?windows=1');
+        const result = await api('/api/status?windows=only');
         if (!isSelectionCurrent(generation)) return;
         const source = result.windows?.find((item) => item.id === routeID);
         if (!source) throw new Error(t('conn.displayGone'));
@@ -462,7 +462,13 @@ function startViewer() {
       if (fitted?.id === next.id) next = fitted;
     }
     if (!isSelectionCurrent(generation)) return;
-    if (current && (next.isWindow || display?.isWindow)) stopSession();
+    const windowSwitch = Boolean(current && next.isWindow && display?.isWindow);
+    if (current && (next.isWindow || display?.isWindow) && !windowSwitch) stopSession();
+    if (windowSwitch) {
+      input.releaseAll({ cancelPaste: true });
+      current.sendInput?.cancelPending?.();
+      current.videoReady = false;
+    }
     const prevSession = current;
     const prevCodec = prefs?.codec;
     display = next;
@@ -517,6 +523,7 @@ function startViewer() {
           if (!isSelectionCurrent(generation) || current !== prevSession) return;
         }
         const mode = streamMode(prefs);
+        const switchStarted = performance.now();
         const switchReq = api('/api/sessions/' + encodeURIComponent(prevSession.id) + '/display', 'POST', {
           displayId: display.id,
           fps: mode.fps,
@@ -531,6 +538,28 @@ function startViewer() {
           if (prevSession.switching) prevSession.switching = null;
         }
         if (!isSelectionCurrent(generation) || current !== prevSession) return;
+        if (windowSwitch) {
+          prevSession.sendRaw('request-keyframe');
+          // Keep input paused until the decoder presents the new window geometry.
+          const ready = await new Promise((resolve) => {
+            const deadline = performance.now() + 2000;
+            const check = () => {
+              if (current !== prevSession || !isSelectionCurrent(generation)) return resolve(false);
+              if (Math.abs(video.videoWidth - next.pixelWidth) <= 1 &&
+                  Math.abs(video.videoHeight - next.pixelHeight) <= 1) return resolve(true);
+              if (performance.now() >= deadline) return resolve(false);
+              setTimeout(check, 30);
+            };
+            if (video.requestVideoFrameCallback) {
+              const timer = setTimeout(() => resolve(false), 2100);
+              video.requestVideoFrameCallback(() => { clearTimeout(timer); check(); });
+            } else setTimeout(check, 100);
+          });
+          if (!isSelectionCurrent(generation) || current !== prevSession) return;
+          if (!ready) throw new Error('Window switch timed out');
+          prevSession.videoReady = true;
+          prevSession.timing = 'Switch ' + Math.round(performance.now() - switchStarted) + ' ms';
+        }
         claimTab(display.id);
         prevSession.applyAudio?.();
         prevSession.sendRaw?.('request-keyframe');

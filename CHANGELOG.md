@@ -5,6 +5,14 @@ Each release section is the single source of truth for GitHub Release notes (ext
 
 ## Unreleased
 
+## v2.0.5 (2026-12-15)
+
+### Highlights
+- Windows window sharing uses the signed-in user's capture bridge when Remote Unlock is active. Losing the selected window never switches capture to the desktop.
+- Compatible window switches reuse WebRTC. The viewer pauses input while switching and reconnects if the switch times out.
+- Connection diagnostics show elapsed times for offer, answer, RTC connection and first video frame. Direct Network prioritizes Wi-Fi and gateway-backed Ethernet adapters.
+- Typing modes are grouped in a compact toolbar menu.
+
 ## v2.0.4 (2026-12-15)
 
 ### Highlights

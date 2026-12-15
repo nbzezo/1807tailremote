@@ -124,7 +124,7 @@ bool saveDirectConfig(const DirectConfig& cfg, std::string* err) {
 }
 
 std::vector<DirectInterface> listDirectInterfaces() {
-    ULONG flags = GAA_FLAG_SKIP_ANYCAST | GAA_FLAG_SKIP_MULTICAST | GAA_FLAG_SKIP_DNS_SERVER;
+    ULONG flags = GAA_FLAG_INCLUDE_GATEWAYS | GAA_FLAG_SKIP_ANYCAST | GAA_FLAG_SKIP_MULTICAST | GAA_FLAG_SKIP_DNS_SERVER;
     ULONG size = 16384;
     std::vector<uint8_t> buf(size);
     ULONG ret = GetAdaptersAddresses(AF_INET, flags, nullptr,
@@ -164,6 +164,10 @@ std::vector<DirectInterface> listDirectInterfaces() {
             std::string kind = classifyInterface(ip, friendly, adapter->IfType);
             DirectInterface entry{friendly.empty() ? ip : friendly, ip, kind + " \xC2\xB7 " + ip};
             int rank = sortRank(entry, adapter->IfType);
+            // Prefer the active physical LAN over host-only VM adapters.
+            if (adapter->IfType == IF_TYPE_IEEE80211 ||
+                (adapter->IfType == IF_TYPE_ETHERNET_CSMACD && adapter->FirstGatewayAddress &&
+                 !entry.label.starts_with("VPN"))) rank = -1;
             items.push_back({std::move(entry), rank});
         }
     }

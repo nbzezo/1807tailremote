@@ -1,4 +1,5 @@
 #include "Desktop.h"
+#include "WindowSource.h"
 #include "CapturePolicy.h"
 #include "DesktopSync.h"
 #include <d3d10.h>
@@ -647,6 +648,15 @@ bool Desktop::init(const Display& display, std::string* err) {
         }
     }
     if (display.window) {
+        if (display.id.starts_with("win-")) {
+            if (windowId(display.window) != display.id || isSecureDesktopActive())
+                return setHrError(E_ACCESSDENIED, "Window unavailable", err);
+            wgcBridge_ = WgcBridgeClient::connect(device_.Get(), adapterLuid_, {}, w, h,
+                                                   false, hdr_, nullptr, display.window);
+            if (windowId(display.window) != display.id)
+                return setHrError(E_ACCESSDENIED, "Window changed", err);
+            if (wgcBridge_) return true;
+        }
         graphics_ = GraphicsCapture::create(monitor_, device_.Get(), display.window, false, false, err, nullptr, hdr_);
         if (!graphics_) return false;
     } else if (isSecureDesktopActive()) {
@@ -1298,6 +1308,7 @@ CaptureResult Desktop::captureFrame(unsigned timeout, bool showCursor, std::stri
             if (result == BridgeResult::Recreate) return CaptureResult::Recreate;
         }
         wgcBridge_.reset();
+        if (!monitorCapture_) return CaptureResult::Recreate;
         nextBridgeRetryAt_ = GetTickCount64() + 2000;
         received_ = false;
         lastFrame_.Reset();
@@ -1323,6 +1334,8 @@ CaptureResult Desktop::captureFrame(unsigned timeout, bool showCursor, std::stri
         firstWgcFrameBy_ = 0;
         if (!isSecureDesktopActive() && openBridge(showCursor)) return CaptureResult::Timeout;
     }
+    // Never let a lost window source fall through to desktop duplication.
+    if (!monitorCapture_) return CaptureResult::Error;
     if (monitorCapture_ && !bridgeUnsupported_ && !isSecureDesktopActive()) {
         const ULONGLONG now = GetTickCount64();
         if (now >= nextBridgeRetryAt_) {

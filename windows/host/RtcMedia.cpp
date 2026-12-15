@@ -92,7 +92,26 @@ VideoPipeline::VideoPipeline(Display display,
                 int appliedBitrate = 0;
                 bool encoderIsSoftware = false;
 
-                if (pendingSwitch) {
+                // WGC starts asynchronously. Open the encoder while the first frame is arriving.
+                if (!pendingSwitch && currentDisplay.id.starts_with("win-") && refreshDisplay()) {
+                    desktop = Desktop::create(currentDisplay, &iterErr);
+                    if (desktop && desktop->texture()) {
+                        openedFps = std::max(1, stats->captureFps.load(std::memory_order_relaxed));
+                        appliedBitrate = std::max(300000, targetBitrate_.load(std::memory_order_relaxed));
+                        encoder = selectEncoder(desktop->texture(), currentDisplay.vendor, codec,
+                                                openedFps, appliedBitrate, implementation, failed, &iterErr, h264Profile);
+                        if (encoder) {
+                            stats->forceKeyFrame.store(true, std::memory_order_release);
+                            std::lock_guard lock(stats->mutex);
+                            stats->backend = implementation;
+                            stats->width = desktop->width();
+                            stats->height = desktop->height();
+                            stats->targetBitrate = appliedBitrate;
+                            stats->error.clear();
+                        } else failed.clear();
+                    }
+                    iterFailed = !desktop;
+                } else if (pendingSwitch) {
                     const int initFps = std::max(1, stats->captureFps.load(std::memory_order_relaxed));
                     const int initRate = std::max(300000, targetBitrate_.load(std::memory_order_relaxed));
                     std::string switchErr;

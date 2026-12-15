@@ -702,7 +702,7 @@ export function installPanels({
     let lastRttText = '';
     let lastMbpsText = '';
     const renderNetwork = () => {
-      network.textContent = join(formatNetworkPath(lastNetworkPath), lastRttText, lastMbpsText) || 'Waiting for network…';
+      network.textContent = join(formatNetworkPath(lastNetworkPath), lastRttText, lastMbpsText, getCurrent()?.timing) || 'Waiting for network…';
       relayFixRow.hidden = !lastNetworkPath.startsWith('relay:');
     };
     const join = (...values) => values.filter(Boolean).join(' · ');

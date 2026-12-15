@@ -1,5 +1,6 @@
 #include "WgcTrayBridge.h"
 #include "GraphicsCapture.h"
+#include "WindowSource.h"
 
 #include <d3d10.h>
 #include <d3d11_1.h>
@@ -14,7 +15,7 @@
 namespace tv {
 namespace {
 constexpr DWORD attached = 2; // Client opened both named objects.
-constexpr DWORD protocol = 0x32434757; // WGC2
+constexpr DWORD protocol = 0x33434757; // WGC3
 enum class Status : DWORD { Starting, Ready, Unsupported, Recreate, Failed };
 struct StartRequest {
     DWORD version = protocol;
@@ -22,13 +23,15 @@ struct StartRequest {
     UINT width{}, height{};
     DWORD cursor{};
     DWORD hdr{};
+    DWORD pid{}, thread{};
+    UINT64 window{};
     wchar_t display[CCHDEVICENAME]{};
 };
 struct Reply {
     Status status = Status::Unsupported;
     GUID resources{};
 };
-static_assert(sizeof(StartRequest) == 92 && sizeof(Reply) == 20);
+static_assert(sizeof(StartRequest) == 112 && sizeof(Reply) == 20);
 
 class ScopedHandle {
     HANDLE h_ = nullptr;
@@ -69,7 +72,7 @@ struct Security {
 bool pipeName(std::wstring& out) {
     DWORD session{};
     if (!ProcessIdToSessionId(GetCurrentProcessId(), &session)) return false;
-    out = L"\\\\.\\pipe\\TailRemote.WgcBridge." + std::to_wstring(session);
+    out = L"\\\\.\\pipe\\TailRemote.WgcBridge.v3." + std::to_wstring(session);
     return true;
 }
 
@@ -116,8 +119,15 @@ struct Target {
 };
 
 bool findTarget(const StartRequest& request, Target& out) {
+    const auto window = reinterpret_cast<HWND>(request.window);
+    RECT frame{};
+    DWORD pid{};
+    if (window && (!request.pid || !request.thread ||
+        GetWindowThreadProcessId(window, &pid) != request.thread || pid != request.pid ||
+        !windowFrame(window, frame) || GetAncestor(window, GA_ROOT) != window)) return false;
     for (auto& display : displays()) {
-        if (_wcsicmp(display.name.c_str(), request.display) != 0) continue;
+        if (window ? display.monitor != MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST)
+                   : _wcsicmp(display.name.c_str(), request.display) != 0) continue;
         DXGI_ADAPTER_DESC1 adapter{};
         if (!display.adapter || FAILED(display.adapter->GetDesc1(&adapter))) return false;
         if (adapter.AdapterLuid.HighPart != request.adapter.HighPart || adapter.AdapterLuid.LowPart != request.adapter.LowPart)
@@ -172,7 +182,8 @@ bool serveCapture(HANDLE pipe, const StartRequest& request, Security& security, 
     ScopedHandle event(CreateEventW(&security.attributes, FALSE, FALSE, (name + L".Frame").c_str()));
     if (!event) return false;
     if (GetLastError() == ERROR_ALREADY_EXISTS) return true;
-    auto capture = GraphicsCapture::create(target.monitor, device.Get(), nullptr, request.cursor != 0, true,
+    auto capture = GraphicsCapture::create(target.monitor, device.Get(), reinterpret_cast<HWND>(request.window),
+                                           request.cursor != 0, !request.window,
                                            nullptr, &unsupportedOut, hdr);
     if (!capture) return false;
     if (!send(pipe, reply)) return true;
@@ -335,7 +346,7 @@ WgcBridgeClient::~WgcBridgeClient() = default;
 
 std::unique_ptr<WgcBridgeClient> WgcBridgeClient::connect(ID3D11Device* device, LUID adapter,
     const std::wstring& displayName, UINT width, UINT height, bool showCursor, bool hdr,
-    BridgeConnectStatus* statusOut) {
+    BridgeConnectStatus* statusOut, HWND window) {
     if (statusOut) *statusOut = BridgeConnectStatus::Transient;
     std::wstring pName;
     if (!pipeName(pName)) return {};
@@ -346,6 +357,11 @@ std::unique_ptr<WgcBridgeClient> WgcBridgeClient::connect(ID3D11Device* device, 
     DWORD mode = PIPE_READMODE_MESSAGE | PIPE_NOWAIT;
     if (!SetNamedPipeHandleState(state->pipe.get(), &mode, nullptr, nullptr)) return {};
     StartRequest start{};
+    if (window) {
+        start.window = reinterpret_cast<UINT64>(window);
+        start.thread = GetWindowThreadProcessId(window, &start.pid);
+        if (!start.thread || !start.pid) return {};
+    }
     start.adapter = adapter;
     start.width = width;
     start.height = height;

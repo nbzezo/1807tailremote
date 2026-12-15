@@ -13,6 +13,8 @@ public:
     explicit Input(RECT bounds, InputSink sink = nullptr, void* sinkCtx = nullptr)
         : bounds_(bounds), sink_(sink), sinkCtx_(sinkCtx) {}
     void targetWindow(HWND window, const std::string& id) {
+        std::lock_guard lock(mutex_);
+        pointerAllowed_ = false;
         window_ = window;
         windowId_ = id;
     }

@@ -15,7 +15,7 @@ class WgcBridgeClient {
 public:
     static std::unique_ptr<WgcBridgeClient> connect(ID3D11Device* device, LUID adapter,
         const std::wstring& displayName, UINT width, UINT height, bool showCursor,
-        bool hdr = false, BridgeConnectStatus* statusOut = nullptr);
+        bool hdr = false, BridgeConnectStatus* statusOut = nullptr, HWND window = nullptr);
     ~WgcBridgeClient();
     BridgeResult read(unsigned timeout, bool showCursor, const std::function<bool(ID3D11Texture2D*)>& convert);
 private:

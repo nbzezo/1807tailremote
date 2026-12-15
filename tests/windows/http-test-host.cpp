@@ -1,4 +1,5 @@
 #include "Host.h"
+#include "WgcTrayBridge.h"
 #include <windows.h>
 #include <roapi.h>
 #include <iostream>
@@ -13,6 +14,9 @@ int wmain(int argc, wchar_t** argv) {
         options.windowProcessId = wcstoul(argv[3], nullptr, 10);
         if (!options.windowProcessId) return 2;
     }
+    std::jthread bridge;
+    if (options.windowProcessId)
+        bridge = std::jthread([&] { tv::runWgcTrayBridgeServer(quitting); });
     options.webDirOverride = argv[1];
     options.transferDirectory = argv[2];
     options.listening = [](int port) { std::cout << port << std::endl; };
