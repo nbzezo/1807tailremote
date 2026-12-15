@@ -29,6 +29,8 @@ bool userResized = false;
 LARGE_INTEGER animLastQpc{}, animQpcFreq{};
 bool tsCopied = false, directCopied = false, tsAiCopied = false, dirAiCopied = false;
 bool hasFetched = false;
+bool tailscaleInstallBusy = false;
+tv::i18n::Key tailscaleInstallLabel = tv::i18n::Key::UpdateDownloading;
 std::optional<bool> pending;
 bool discovering = false, stalePeers = false;
 std::vector<Peer> peers;
@@ -606,6 +608,19 @@ LRESULT CALLBACK proc(HWND w, UINT msg, WPARAM a, LPARAM b) {
         }
         return 0;
     }
+    case tailscaleInstallStage:
+        tailscaleInstallLabel = a == 1 ? tv::i18n::Key::UpdateVerifying : tv::i18n::Key::UpdateInstalling;
+        render(true);
+        return 0;
+    case tailscaleInstallDone: {
+        std::unique_ptr<std::wstring> error(reinterpret_cast<std::wstring*>(b));
+        tailscaleInstallBusy = false;
+        render(true);
+        if (error && !error->empty())
+            MessageBoxW(w, error->c_str(), T(tv::i18n::Key::TailscaleInstall).c_str(), MB_ICONWARNING);
+        refresh();
+        return 0;
+    }
     case wakeDone: {
         std::unique_ptr<WakeDonePayload> payload(reinterpret_cast<WakeDonePayload *>(b));
         if (!window || !IsWindow(w) || !payload)
@@ -842,7 +857,7 @@ int runPanel(HINSTANCE instance, std::wstring_view argStr, int show) {
     RECT work{};
     SystemParametersInfoW(SPI_GETWORKAREA, 0, &work, 0);
     auto w = CreateWindowExW(
-        0, mainClass, L"TailRemote",
+        0, mainClass, L"1807TailRemote",
         WS_OVERLAPPEDWINDOW & ~WS_MAXIMIZEBOX,
         CW_USEDEFAULT, CW_USEDEFAULT, std::min<int>(initW, work.right - work.left),
         std::min<int>(initH, work.bottom - work.top), nullptr, nullptr, instance, nullptr);

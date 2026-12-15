@@ -107,17 +107,17 @@ extension AppLanguage {
 
     private static let rawTables: [(String, String)] = [
         ("en", """
-        TailRemote · Local
-        TailRemote · {count} connected
+        1807TailRemote · Local
+        1807TailRemote · {count} connected
         Looking for desktops…
-        No other TailRemote desktops online
+        No other 1807TailRemote desktops online
         {name} · Controlling this Mac
         {name} · Unavailable
-        Open TailRemote…
+        Open 1807TailRemote…
         Connect to Tailscale
         Check for Updates…
         Update Available (v{version})…
-        Quit TailRemote
+        Quit 1807TailRemote
         {count} connected
         Ready
         Setup needed
@@ -148,7 +148,7 @@ extension AppLanguage {
         My Devices
         Looking for your other Macs…
         No other devices yet
-        Open TailRemote on another Mac to connect in one click, or scan the QR code above from your phone.
+        Open 1807TailRemote on another Mac to connect in one click, or scan the QR code above from your phone.
         Controlling this Mac
         Online
         Offline
@@ -162,7 +162,7 @@ extension AppLanguage {
         Verifying update…
         Installing & restarting…
         You’re up to date
-        TailRemote {version} is currently the newest version available.
+        1807TailRemote {version} is currently the newest version available.
         OK
         Copy for AI
         Copied · Paste to AI
@@ -176,17 +176,17 @@ extension AppLanguage {
         {n}d ago
         """),
         ("zh-Hans", """
-        TailRemote · 仅本地
-        TailRemote · {count} 个已连接
+        1807TailRemote · 仅本地
+        1807TailRemote · {count} 个已连接
         正在查找设备…
-        暂无其他在线 TailRemote 设备
+        暂无其他在线 1807TailRemote 设备
         {name} · 正在控制此 Mac
         {name} · 不可用
-        打开 TailRemote…
+        打开 1807TailRemote…
         连接 Tailscale
         检查更新…
         发现新版本 (v{version})…
-        退出 TailRemote
+        退出 1807TailRemote
         {count} 个已连接
         就绪
         待授权
@@ -217,7 +217,7 @@ extension AppLanguage {
         我的设备
         正在查找其他设备…
         暂无其他设备
-        在另一台电脑打开 TailRemote 即可一键连接，或用手机扫描上方二维码。
+        在另一台电脑打开 1807TailRemote 即可一键连接，或用手机扫描上方二维码。
         正在控制此 Mac
         在线
         离线
@@ -231,7 +231,7 @@ extension AppLanguage {
         正在校验安装包…
         正在安装并重启…
         已是最新版本
-        TailRemote {version} 已是当前最新版本。
+        1807TailRemote {version} 已是当前最新版本。
         好
         复制给 AI 排错
         已复制 · 粘贴给 AI
@@ -245,17 +245,17 @@ extension AppLanguage {
         {n} 天前
         """),
         ("zh-Hant", """
-        TailRemote · 僅本機
-        TailRemote · {count} 個已連線
+        1807TailRemote · 僅本機
+        1807TailRemote · {count} 個已連線
         正在搜尋裝置…
-        目前無其他線上 TailRemote 裝置
+        目前無其他線上 1807TailRemote 裝置
         {name} · 正在控制此 Mac
         {name} · 無法使用
-        開啟 TailRemote…
+        開啟 1807TailRemote…
         連線至 Tailscale
         檢查更新…
         有新版本可用 (v{version})…
-        結束 TailRemote
+        結束 1807TailRemote
         {count} 個已連線
         就緒
         待授權
@@ -286,7 +286,7 @@ extension AppLanguage {
         我的裝置
         正在搜尋其他裝置…
         尚無其他裝置
-        在另一台電腦開啟 TailRemote 即可一鍵連線，或用手機掃描上方 QR 碼。
+        在另一台電腦開啟 1807TailRemote 即可一鍵連線，或用手機掃描上方 QR 碼。
         正在控制此 Mac
         線上
         離線
@@ -300,7 +300,7 @@ extension AppLanguage {
         正在驗證更新…
         正在安裝並重新啟動…
         已是最新版本
-        TailRemote {version} 已是目前最新版本。
+        1807TailRemote {version} 已是目前最新版本。
         好
         複製給 AI 排錯
         已複製 · 貼給 AI
@@ -314,17 +314,17 @@ extension AppLanguage {
         {n} 天前
         """),
         ("ja", """
-        TailRemote · ローカル
-        TailRemote · {count} 件接続中
+        1807TailRemote · ローカル
+        1807TailRemote · {count} 件接続中
         デバイスを検索中…
-        他にオンラインの TailRemote デバイスはありません
+        他にオンラインの 1807TailRemote デバイスはありません
         {name} · この Mac を操作中
         {name} · 利用不可
-        TailRemote を開く…
+        1807TailRemote を開く…
         Tailscale に接続
         アップデートを確認…
         アップデートあり (v{version})…
-        TailRemote を終了
+        1807TailRemote を終了
         {count} 件接続中
         準備完了
         設定が必要
@@ -355,7 +355,7 @@ extension AppLanguage {
         マイデバイス
         他のデバイスを検索中…
         他のデバイスがまだありません
-        別の Mac で TailRemote を開いてワンクリック接続するか、上の QR コードをスキャンしてください。
+        別の Mac で 1807TailRemote を開いてワンクリック接続するか、上の QR コードをスキャンしてください。
         この Mac を操作中
         オンライン
         オフライン
@@ -369,7 +369,7 @@ extension AppLanguage {
         アップデートを検証中…
         インストールして再起動中…
         最新バージョンです
-        TailRemote {version} は現在最新です。
+        1807TailRemote {version} は現在最新です。
         OK
         AI にコピーして診断
         コピー済み · AI に貼り付け
@@ -383,17 +383,17 @@ extension AppLanguage {
         {n}日前
         """),
         ("ko", """
-        TailRemote · 로컬
-        TailRemote · {count}개 연결됨
+        1807TailRemote · 로컬
+        1807TailRemote · {count}개 연결됨
         데스크톱 검색 중…
-        온라인 상태인 다른 TailRemote 기기가 없습니다
+        온라인 상태인 다른 1807TailRemote 기기가 없습니다
         {name} · 이 Mac 제어 중
         {name} · 사용 불가
-        TailRemote 열기…
+        1807TailRemote 열기…
         Tailscale 연결
         업데이트 확인…
         업데이트 가능 (v{version})…
-        TailRemote 종료
+        1807TailRemote 종료
         {count}개 연결됨
         준비됨
         설정 필요
@@ -424,7 +424,7 @@ extension AppLanguage {
         내 기기
         다른 Mac 검색 중…
         다른 기기가 아직 없습니다
-        다른 Mac에서 TailRemote를 열어 원클릭으로 연결하거나 위 QR 코드를 스캔하세요.
+        다른 Mac에서 1807TailRemote를 열어 원클릭으로 연결하거나 위 QR 코드를 스캔하세요.
         이 Mac 제어 중
         온라인
         오프라인
@@ -438,7 +438,7 @@ extension AppLanguage {
         업데이트 확인 중…
         설치 및 재시작 중…
         최신 버전입니다
-        TailRemote {version}은(는) 현재 최신 버전입니다.
+        1807TailRemote {version}은(는) 현재 최신 버전입니다.
         확인
         AI에 복사하여 해결
         복사됨 · AI에 붙여넣기
@@ -452,17 +452,17 @@ extension AppLanguage {
         {n}일 전
         """),
         ("de", """
-        TailRemote · Lokal
-        TailRemote · {count} verbunden
+        1807TailRemote · Lokal
+        1807TailRemote · {count} verbunden
         Suche Desktops…
-        Keine weiteren TailRemote-Geräte online
+        Keine weiteren 1807TailRemote-Geräte online
         {name} · Steuert diesen Mac
         {name} · Nicht verfügbar
-        TailRemote öffnen…
+        1807TailRemote öffnen…
         Mit Tailscale verbinden
         Nach Updates suchen…
         Update verfügbar (v{version})…
-        TailRemote beenden
+        1807TailRemote beenden
         {count} verbunden
         Bereit
         Einrichtung
@@ -493,7 +493,7 @@ extension AppLanguage {
         Meine Geräte
         Suche nach anderen Macs…
         Noch keine anderen Geräte
-        Öffnen Sie TailRemote auf einem anderen Mac oder scannen Sie den QR-Code oben.
+        Öffnen Sie 1807TailRemote auf einem anderen Mac oder scannen Sie den QR-Code oben.
         Steuert diesen Mac
         Online
         Offline
@@ -507,7 +507,7 @@ extension AppLanguage {
         Überprüfe Update…
         Installiere & starte neu…
         Aktuell
-        TailRemote {version} ist die neueste Version.
+        1807TailRemote {version} ist die neueste Version.
         OK
         Für KI kopieren
         Kopiert · In KI einfügen
@@ -521,17 +521,17 @@ extension AppLanguage {
         vor {n} T.
         """),
         ("fr", """
-        TailRemote · Local
-        TailRemote · {count} connecté(s)
+        1807TailRemote · Local
+        1807TailRemote · {count} connecté(s)
         Recherche d’appareils…
-        Aucun autre appareil TailRemote en ligne
+        Aucun autre appareil 1807TailRemote en ligne
         {name} · Contrôle ce Mac
         {name} · Indisponible
-        Ouvrir TailRemote…
+        Ouvrir 1807TailRemote…
         Se connecter à Tailscale
         Rechercher des mises à jour…
         Mise à jour disponible (v{version})…
-        Quitter TailRemote
+        Quitter 1807TailRemote
         {count} connecté(s)
         Prêt
         Configuration
@@ -562,7 +562,7 @@ extension AppLanguage {
         Mes appareils
         Recherche d’autres Mac…
         Aucun autre appareil
-        Ouvrez TailRemote sur un autre Mac ou scannez le QR code ci-dessus.
+        Ouvrez 1807TailRemote sur un autre Mac ou scannez le QR code ci-dessus.
         Contrôle ce Mac
         En ligne
         Hors ligne
@@ -576,7 +576,7 @@ extension AppLanguage {
         Vérification…
         Installation et redémarrage…
         À jour
-        TailRemote {version} est la dernière version disponible.
+        1807TailRemote {version} est la dernière version disponible.
         OK
         Copier pour l’IA
         Copié · Coller dans l’IA
@@ -590,17 +590,17 @@ extension AppLanguage {
         il y a {n} j
         """),
         ("es", """
-        TailRemote · Local
-        TailRemote · {count} conectado(s)
+        1807TailRemote · Local
+        1807TailRemote · {count} conectado(s)
         Buscando equipos…
-        No hay otros equipos TailRemote en línea
+        No hay otros equipos 1807TailRemote en línea
         {name} · Controlando este Mac
         {name} · No disponible
-        Abrir TailRemote…
+        Abrir 1807TailRemote…
         Conectar a Tailscale
         Buscar actualizaciones…
         Actualización disponible (v{version})…
-        Salir de TailRemote
+        Salir de 1807TailRemote
         {count} conectado(s)
         Listo
         Configuración
@@ -631,7 +631,7 @@ extension AppLanguage {
         Mis dispositivos
         Buscando otros Mac…
         Aún no hay otros dispositivos
-        Abre TailRemote en otro Mac o escanea el código QR de arriba con tu teléfono.
+        Abre 1807TailRemote en otro Mac o escanea el código QR de arriba con tu teléfono.
         Controlando este Mac
         En línea
         Sin conexión
@@ -645,7 +645,7 @@ extension AppLanguage {
         Verificando actualización…
         Instalando y reiniciando…
         Estás al día
-        TailRemote {version} es la versión más reciente.
+        1807TailRemote {version} es la versión más reciente.
         Aceptar
         Copiar para IA
         Copiado · Pegar en IA
@@ -659,17 +659,17 @@ extension AppLanguage {
         hace {n} d
         """),
         ("pt", """
-        TailRemote · Local
-        TailRemote · {count} conectado(s)
+        1807TailRemote · Local
+        1807TailRemote · {count} conectado(s)
         Procurando computadores…
-        Nenhum outro computador TailRemote online
+        Nenhum outro computador 1807TailRemote online
         {name} · Controlando este Mac
         {name} · Indisponível
-        Abrir TailRemote…
+        Abrir 1807TailRemote…
         Conectar ao Tailscale
         Verificar atualizações…
         Atualização disponível (v{version})…
-        Sair do TailRemote
+        Sair do 1807TailRemote
         {count} conectado(s)
         Pronto
         Configurar
@@ -700,7 +700,7 @@ extension AppLanguage {
         Meus dispositivos
         Procurando seus outros Macs…
         Nenhum outro dispositivo ainda
-        Abra o TailRemote em outro Mac para conectar com um clique, ou escaneie o código QR acima.
+        Abra o 1807TailRemote em outro Mac para conectar com um clique, ou escaneie o código QR acima.
         Controlando este Mac
         Online
         Offline
@@ -714,7 +714,7 @@ extension AppLanguage {
         Verificando atualização…
         Instalando e reiniciando…
         Você está atualizado
-        TailRemote {version} já é a versão mais recente.
+        1807TailRemote {version} já é a versão mais recente.
         OK
         Copiar para IA
         Copiado · Colar na IA

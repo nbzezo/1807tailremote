@@ -1,6 +1,9 @@
 # Windows host
 
-Install via the single-file `TailRemote-windows-x64-setup.exe` installer (or extract the portable `.zip` and run `TailRemote.exe` in the signed-in desktop session). Install Tailscale, connect it to the tailnet and enable HTTPS (or switch to LAN / VPN mode). The native Win32 panel uses the Windows system libraries. The tray menu opens the panel, picks the interface language (**Language** → **Follow System** or a specific language, saved in `%LOCALAPPDATA%\TailRemote\settings.json`), or quits the host. Use the HTTPS address shown in the panel on another tailnet device.
+Install via the single-file `1807TailRemote-<version>-windows-x64-setup.exe` installer (or extract the portable `.zip` and run `TailRemote.exe` in the signed-in desktop session). Install Tailscale, connect it to the tailnet and enable HTTPS (or switch to LAN / VPN mode). The native Win32 panel uses the Windows system libraries. The tray menu opens the panel, picks the interface language (**Language** → **Follow System** or a specific language, saved in `%LOCALAPPDATA%\TailRemote\settings.json`), or quits the host. Use the HTTPS address shown in the panel on another tailnet device.
+
+The product is displayed as **1807TailRemote**, with publisher **nbzezo**.
+Open **About 1807TailRemote** from the tray menu for the version, source commit and attribution.
 
 ## Command-line build
 
@@ -46,3 +49,7 @@ prevents automatic idle sleep while running; the display may still turn off whil
 Turning it off restores normal idle sleep behavior, except during an active remote session.
 Exiting the host releases its power request. Manual Sleep and the configured lid-close action
 still apply. Keeping a laptop awake on battery increases power consumption.
+
+### Quick Tailscale setup
+
+When Tailscale is missing, the host panel shows **Install Tailscale**. Clicking it downloads the latest stable Windows installer from Tailscale, verifies its Authenticode signature, and opens setup with the Windows administrator prompt. The panel stays responsive and disables the button until setup exits. After installation, sign in through Tailscale; the host continues checking the connection automatically. Download, signature, and setup errors allow retrying.

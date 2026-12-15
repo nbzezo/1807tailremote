@@ -6,6 +6,7 @@ namespace tv {
 // Explicit fixture options are honored only by serve(test=true).
 struct HostTestOptions {
     int port = 0;
+    unsigned long windowProcessId = 0;
     std::wstring webDirOverride;
     std::wstring transferDirectory;
     std::function<void(int)> listening;

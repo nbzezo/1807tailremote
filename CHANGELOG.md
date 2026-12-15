@@ -5,7 +5,11 @@ Each release section is the single source of truth for GitHub Release notes (ext
 
 ## Unreleased
 
+## v2.0.1 (2026-12-15)
+
 ### Highlights
+- **Windows quick Tailscale setup**: When Tailscale is missing, the host panel downloads the latest stable installer, verifies its Authenticode signature, and opens setup with the Windows administrator prompt. Includes download, verification, and installation states and retry after failure.
+- **1807TailRemote branding**: Display names, Windows installer metadata, shortcuts, and release filenames now identify the nbzezo fork. Version 2.0.1 adds About details with the source commit and upstream attribution while preserving existing installation and data identities.
 - **Web viewer language picker & Vietnamese**: Choose the interface language under **Stream → Language** instead of always following the browser/system language; the choice is saved per browser and **System** restores automatic detection. Adds Vietnamese (Tiếng Việt) as the 10th web viewer locale.
 - **Windows host language menu & Vietnamese**: Right-click the tray icon → **Language** to choose **Follow System** or a specific language for the tray menu and control panel; the choice is saved in `settings.json` and the open panel switches within a couple of seconds. The Windows host and installer now include Vietnamese.
 - **Auto-fit resolution (Windows)**: When a viewer opens, the Windows host's monitor switches to the listed resolution that best fills the viewer window (and again after the window is resized or rotated), so there are fewer black bars. Only modes the monitor already offers are used; the original resolution returns when the last viewer disconnects. Picking a resolution by hand pauses it, and **Display → Auto-fit resolution** turns it off.

@@ -50,7 +50,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             .paramDescriptor(forKeyword: AEKeyword(keyAEPropData))?.enumCodeValue == AEKeyword(keyAELaunchedAsLogInItem)
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         statusItem.button?.image = Self.makeStatusBarIcon()
-        statusItem.button?.toolTip = "TailRemote"
+        statusItem.button?.toolTip = "1807TailRemote"
         let menu = NSMenu()
         menu.delegate = self
         statusItem.menu = menu
@@ -307,8 +307,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             updateTitle = AppLanguage.t("menu.checkUpdates")
         }
         menu.addItem(withTitle: updateTitle, action: #selector(checkForUpdates), keyEquivalent: "").target = self
+        menu.addItem(withTitle: "About 1807TailRemote", action: #selector(showForkAbout), keyEquivalent: "").target = self
         menu.addItem(.separator())
         menu.addItem(withTitle: AppLanguage.t("menu.quit"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+    }
+
+    @objc private func showForkAbout() {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "unknown"
+        let commit = Bundle.main.object(forInfoDictionaryKey: "TailRemoteBuildCommit") as? String ?? "unknown"
+        let credits = NSMutableAttributedString(string: "nbzezo · \(commit)\nBased on TailRemote (AGPL-3.0)\n")
+        for address in ["https://github.com/nbzezo/1807tailremote", "https://github.com/LewisOrton/tailremote"] {
+            credits.append(NSAttributedString(string: address + "\n", attributes: [.link: URL(string: address)!]))
+        }
+        NSApp.activate(ignoringOtherApps: true)
+        NSApp.orderFrontStandardAboutPanel(options: [
+            .applicationName: "1807TailRemote", .applicationVersion: version,
+            .version: commit, .credits: credits
+        ])
     }
 
     @objc private func checkForUpdates() {

@@ -228,10 +228,10 @@ void registerCommonRoutes(http::Server& srv, bool isDirect, const bool& test,
         const bool hostLocal = !isDirect && local(r);
         auto outputs = available();
         const auto windowQuery = r.get_param_value("windows");
-        if (!test && (windowQuery == "1" || windowQuery == "only")) {
+        if (windowQuery == "1" || windowQuery == "only") {
             auto rows = payload.addArr("windows");
             auto sources = outputs;
-            appendWindows(sources);
+            if (!test) appendWindows(sources);
             for (const auto& d : sources) {
                 if (!d.window) continue;
                 int w = d.bounds.right - d.bounds.left, h = d.bounds.bottom - d.bounds.top;
@@ -262,6 +262,7 @@ void registerCommonRoutes(http::Server& srv, bool isDirect, const bool& test,
                .set("localSettings", hostLocal);
         auto screens = payload.addArr("displays");
         for (auto& d : outputs) {
+            if (d.id.starts_with("win-")) continue;
             auto row = screens.pushObj();
             if (physicalModes) { modes::writeRow(row, d); continue; }
             int w = d.bounds.right - d.bounds.left, h = d.bounds.bottom - d.bounds.top;

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-set(TAILREMOTE_VERSION "2.0.0" CACHE STRING "Release version (e.g. 1.0.2 or v1.0.2)")
+set(TAILREMOTE_VERSION "2.0.1" CACHE STRING "Release version (e.g. 1.0.2 or v1.0.2)")
 string(REGEX REPLACE "^[vV]" "" _tv_ver "${TAILREMOTE_VERSION}")
 set(TAILREMOTE_UPDATE_MANIFEST_URL "https://github.com/nbzezo/1807tailremote/releases/latest/download/latest.json" CACHE STRING
   "HTTPS URL of the latest.json update manifest this build trusts; empty disables update checks")
@@ -12,7 +12,7 @@ endif()
 if(_tv_ver MATCHES "^([0-9]+\\.[0-9]+\\.[0-9]+)")
   set(TV_NUMERIC_VERSION "${CMAKE_MATCH_1}")
 else()
-  set(TV_NUMERIC_VERSION "2.0.0")
+  set(TV_NUMERIC_VERSION "2.0.1")
 endif()
 project(TailRemoteWindows VERSION ${TV_NUMERIC_VERSION} LANGUAGES C CXX RC)
 function(tv_add_version_rc target desc internal orig)
@@ -118,12 +118,19 @@ add_library(host STATIC host/DisplayModes.cpp host/DropTargetProbe.cpp host/Host
 target_link_libraries(host PUBLIC rtc winhttp wtsapi32 wintrust version setupapi newdev windowscodecs powrprof)
 
 add_executable(TailRemote WIN32 host/Main.cpp Packaging/Icon.rc panel/Panel.cpp panel/PanelLayout.cpp panel/PanelDraw.cpp panel/PanelActions.cpp panel/PanelRender.cpp panel/PanelDialogs.cpp panel/PanelPopupMenu.cpp panel/PanelUia.cpp panel/MiniQr.c panel/app.manifest installer/Installer.cpp installer/InstallerCore.cpp installer/LzmaBcj.c)
-tv_add_version_rc(TailRemote "TailRemote" "TailRemote" "TailRemote.exe")
+tv_add_version_rc(TailRemote "1807TailRemote" "TailRemote" "TailRemote.exe")
+execute_process(COMMAND git rev-parse --short HEAD
+  WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/.."
+  OUTPUT_VARIABLE TAILREMOTE_BUILD_COMMIT OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+if(NOT TAILREMOTE_BUILD_COMMIT)
+  set(TAILREMOTE_BUILD_COMMIT "unknown")
+endif()
+target_compile_definitions(TailRemote PRIVATE "TAILREMOTE_BUILD_COMMIT=\"${TAILREMOTE_BUILD_COMMIT}\"")
 target_include_directories(TailRemote PRIVATE host panel installer)
 target_link_libraries(TailRemote PRIVATE host comctl32 d2d1 dwrite uiautomationcore)
 
 add_executable(tailremote-cli host/CliMain.c)
-tv_add_version_rc(tailremote-cli "TailRemote CLI" "tailremote" "tailremote.com")
+tv_add_version_rc(tailremote-cli "1807TailRemote CLI" "tailremote" "tailremote.com")
 target_compile_definitions(tailremote-cli PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN UNICODE _UNICODE)
 target_compile_options(tailremote-cli PRIVATE /GS- /utf-8)
 target_link_options(tailremote-cli PRIVATE /NODEFAULTLIB /ENTRY:mainCRTStartup /SUBSYSTEM:CONSOLE)
@@ -136,7 +143,7 @@ add_custom_target(sync_web ALL
     "${CMAKE_CURRENT_SOURCE_DIR}/../web" "$<TARGET_FILE_DIR:TailRemote>/Web")
 
 add_executable(TailRemote.Setup WIN32 Packaging/Icon.rc installer/SetupBootstrap.c installer/LzmaBcj.c installer/app.manifest)
-tv_add_version_rc(TailRemote.Setup "TailRemote Setup" "TailRemote.Setup" "TailRemote-Setup.exe")
+tv_add_version_rc(TailRemote.Setup "1807TailRemote Setup" "TailRemote.Setup" "TailRemote-Setup.exe")
 target_compile_options(TailRemote.Setup PRIVATE /O1 /GS- /utf-8)
 target_compile_definitions(TailRemote.Setup PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN UNICODE _UNICODE)
 target_link_options(TailRemote.Setup PRIVATE /NODEFAULTLIB /ENTRY:wWinMainCRTStartup /SUBSYSTEM:WINDOWS /OPT:REF /OPT:ICF=10 /INCREMENTAL:NO)

@@ -478,8 +478,8 @@ function startViewer() {
     else if (location.pathname !== path) history.replaceState(null, '', path);
     document.title =
       host.displays.length > 1
-        ? host.name + ' · ' + display.name + ' · TailRemote'
-        : host.name + ' · TailRemote';
+        ? host.name + ' · ' + display.name + ' · 1807TailRemote'
+        : host.name + ' · 1807TailRemote';
     if (!touchViewer) zoom.setViewMode(prefs.view);
     else if (display.isWindow && zoom.viewport) {
       const rect = zoom.viewport;

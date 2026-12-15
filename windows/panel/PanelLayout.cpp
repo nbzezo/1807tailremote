@@ -96,7 +96,8 @@ float desiredCardHeight() {
     if (shareTab == ShareTab::Tailscale) {
         if (!model.url.empty())
             return 120.0f;
-        return (isTailscaleHttpsRequired() || isTailscaleUnexpectedError()) ? 114.0f : 72.0f;
+        return (tailscaleInstallBusy || model.networkError == L"Install Tailscale for Windows" ||
+                isTailscaleHttpsRequired() || isTailscaleUnexpectedError()) ? 114.0f : 72.0f;
     }
     if (model.directEnabled)
         return model.directError.empty() ? 182.0f : 224.0f;
@@ -296,6 +297,7 @@ struct RenderCache {
     bool directEnabled = false;
     bool errHint = false;
     bool httpsReq = false;
+    bool tsMissing = false;
     bool tsUnexpected = false;
     bool footerIcon = false;
     std::string updateState;
@@ -399,8 +401,14 @@ void render(bool forceLayout) {
 
     const bool showTs = (shareTab == ShareTab::Tailscale);
     const bool httpsReq = isTailscaleHttpsRequired();
+    const bool tsMissing = model.reachable && model.url.empty() &&
+                           model.networkError == L"Install Tailscale for Windows";
+    set(TsOpenConsole, T(tailscaleInstallBusy ? tailscaleInstallLabel
+                                 : tsMissing ? tv::i18n::Key::TailscaleInstall
+                                 : tv::i18n::Key::TailscaleOpenConsole));
     const bool tsUnexpected = isTailscaleUnexpectedError();
-    if (httpsReq != c.httpsReq || tsUnexpected != c.tsUnexpected) {
+    if (httpsReq != c.httpsReq || tsUnexpected != c.tsUnexpected || tsMissing != c.tsMissing) {
+        c.tsMissing = tsMissing;
         c.httpsReq = httpsReq;
         c.tsUnexpected = tsUnexpected;
         needLayout = true;
@@ -411,8 +419,8 @@ void render(bool forceLayout) {
     showIfChanged(QR, showTs && !model.url.empty() && !compact() && qr.has_value());
     enableIfChanged(Copy, !model.url.empty());
     enableIfChanged(QR, !model.url.empty());
-    showIfChanged(TsOpenConsole, showTs && httpsReq);
-    enableIfChanged(TsOpenConsole, showTs && httpsReq);
+    showIfChanged(TsOpenConsole, showTs && (httpsReq || tsMissing || tailscaleInstallBusy));
+    enableIfChanged(TsOpenConsole, showTs && (httpsReq || tsMissing) && !tailscaleInstallBusy);
     showIfChanged(TsCopyAiBtn, showTs && tsUnexpected);
     enableIfChanged(TsCopyAiBtn, showTs && tsUnexpected);
 
@@ -518,7 +526,7 @@ void render(bool forceLayout) {
         needLayout = true;
     }
 
-    set(FooterVersion, L"v" + tv::i18n::toWide(tv::updater::currentVersion()));
+    set(FooterVersion, L"v" + tv::i18n::toWide(tv::updater::currentVersion()) + L" · nbzezo");
     const bool nextFooterIcon = dialogs.updateApplyBusy || model.updateState != "idle";
     if (!c.initialized || nextFooterIcon != c.footerIcon) {
         c.footerIcon = nextFooterIcon;

@@ -74,6 +74,8 @@ app="$PWD/.build/TailRemote.app"
 rm -rf "$app/Contents/Frameworks"
 mkdir -p "$app/Contents/"{MacOS,Resources,Library/LaunchDaemons}
 cp Packaging/Info.plist "$app/Contents/Info.plist"
+build_commit=$(git rev-parse --short HEAD 2>/dev/null || printf unknown)
+/usr/libexec/PlistBuddy -c "Add :TailRemoteBuildCommit string $build_commit" "$app/Contents/Info.plist"
 if [[ -n "${TAILREMOTE_UPDATE_MANIFEST_URL:-}" ]]; then
     if [[ ! "$TAILREMOTE_UPDATE_MANIFEST_URL" =~ ^https://[^\"[:space:]]+$ ]]; then
         echo 'TAILREMOTE_UPDATE_MANIFEST_URL must be an HTTPS URL without quotes or spaces' >&2

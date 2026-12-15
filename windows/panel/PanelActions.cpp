@@ -1,5 +1,6 @@
 #include "PanelState.h"
 #include "WinFs.h"
+#include "HttpClient.h"
 
 namespace panel_ui {
 namespace {
@@ -466,6 +467,75 @@ void activate(int id) {
         return;
     }
     case TsOpenConsole: {
+        const bool missing = model.url.empty() && model.networkError == L"Install Tailscale for Windows";
+        if (tailscaleInstallBusy) return;
+        if (missing) {
+            tailscaleInstallBusy = true;
+            tailscaleInstallLabel = tv::i18n::Key::UpdateDownloading;
+            render(true);
+            HWND owner = window;
+            std::thread([owner] {
+                std::wstring directory, installer;
+                std::string error;
+                auto install = [&]() -> bool {
+                    wchar_t temp[MAX_PATH]{}, guidText[40]{};
+                    GUID guid{};
+                    DWORD length = GetTempPathW(MAX_PATH, temp);
+                    if (!length || length >= MAX_PATH || FAILED(CoCreateGuid(&guid)) ||
+                        !StringFromGUID2(guid, guidText, 40)) {
+                        error = "Could not create a temporary installer folder.";
+                        return false;
+                    }
+                    directory = tv::fs::join(temp, std::wstring(L"TailRemote-Tailscale-") + guidText);
+                    if (!CreateDirectoryW(directory.c_str(), nullptr)) {
+                        directory.clear();
+                        error = "Could not create a temporary installer folder.";
+                        return false;
+                    }
+                    installer = tv::fs::join(directory, L"tailscale-setup.exe");
+                    if (!tv::http::downloadFile(
+                            L"https://pkgs.tailscale.com/stable/tailscale-setup-latest.exe",
+                            installer, error, L"TailRemote-Tailscale/1.0")) return false;
+                    PostMessageW(owner, tailscaleInstallStage, 1, 0);
+                    if (!tv::updater::isAuthenticodeSigned(installer)) {
+                        error = "The Tailscale installer signature could not be verified.";
+                        return false;
+                    }
+                    PostMessageW(owner, tailscaleInstallStage, 2, 0);
+                    SHELLEXECUTEINFOW sei{sizeof sei};
+                    sei.fMask = SEE_MASK_NOCLOSEPROCESS | SEE_MASK_NOASYNC;
+                    sei.hwnd = owner;
+                    sei.lpVerb = L"runas";
+                    sei.lpFile = installer.c_str();
+                    sei.nShow = SW_SHOWNORMAL;
+                    if (!ShellExecuteExW(&sei)) {
+                        if (GetLastError() != ERROR_CANCELLED)
+                            error = "Could not start the Tailscale installer (" + std::to_string(GetLastError()) + ").";
+                        return false;
+                    }
+                    if (!sei.hProcess) {
+                        error = "Could not track the Tailscale installer.";
+                        return false;
+                    }
+                    DWORD wait = WaitForSingleObject(sei.hProcess, INFINITE);
+                    DWORD code = 1;
+                    bool exited = wait == WAIT_OBJECT_0 && GetExitCodeProcess(sei.hProcess, &code);
+                    CloseHandle(sei.hProcess);
+                    if (!exited || (code != 0 && code != ERROR_SUCCESS_REBOOT_REQUIRED && code != ERROR_CANCELLED)) {
+                        error = "Tailscale installation failed (" + std::to_string(code) + ").";
+                        return false;
+                    }
+                    return true;
+                };
+                install();
+                if (!installer.empty()) DeleteFileW(installer.c_str());
+                if (!directory.empty()) RemoveDirectoryW(directory.c_str());
+                auto result = std::make_unique<std::wstring>(tv::i18n::toWide(error));
+                if (PostMessageW(owner, tailscaleInstallDone, 0, reinterpret_cast<LPARAM>(result.get())))
+                    result.release();
+            }).detach();
+            return;
+        }
         if (!openUrl(L"https://login.tailscale.com/admin/dns")) {
             MessageBoxW(window, T(tv::i18n::Key::ErrOpenBrowser).c_str(), T(tv::i18n::Key::AppTitle).c_str(),
                         MB_ICONWARNING);

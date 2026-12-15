@@ -135,6 +135,7 @@ LRESULT CALLBACK messages(HWND window, UINT msg, WPARAM w, LPARAM l) {
         }
         AppendMenuW(menu, MF_POPUP, reinterpret_cast<UINT_PTR>(languageMenu),
                     tv::i18n::tr(lang, tv::i18n::Key::TrayLanguage).c_str());
+        AppendMenuW(menu, MF_STRING, 5, lang == "vi" ? L"Giới thiệu 1807TailRemote" : L"About 1807TailRemote");
         AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
         AppendMenuW(menu, MF_STRING, 2, tv::i18n::tr(lang, tv::i18n::Key::TrayQuit).c_str());
         POINT pt{}; GetCursorPos(&pt); SetForegroundWindow(window);
@@ -142,10 +143,18 @@ LRESULT CALLBACK messages(HWND window, UINT msg, WPARAM w, LPARAM l) {
         DestroyMenu(menu); // also destroys the attached language submenu
         if (choice == 1) panel();
         if (choice == 3) panel(L"--check-updates");
+        if (choice == 5) {
+            const auto about = L"1807TailRemote " + tv::i18n::toWide(tv::updater::currentVersion()) +
+                L"\nnbzezo · " + tv::i18n::toWide(TAILREMOTE_BUILD_COMMIT) +
+                L"\n\nhttps://github.com/nbzezo/1807tailremote"
+                L"\n\nBased on TailRemote (AGPL-3.0)"
+                L"\nhttps://github.com/LewisOrton/tailremote";
+            MessageBoxW(window, about.c_str(), L"About 1807TailRemote", MB_OK | MB_ICONINFORMATION);
+        }
         if (choice == 4) {
             std::string error;
             if (!tv::setKeepAwake(!tv::keepAwake(), &error))
-                MessageBoxW(window, tv::i18n::toWide(error).c_str(), L"TailRemote", MB_OK | MB_ICONERROR);
+                MessageBoxW(window, tv::i18n::toWide(error).c_str(), L"1807TailRemote", MB_OK | MB_ICONERROR);
         }
         if (choice == 2 && IsWindow(window)) DestroyWindow(window);
         if (choice >= int(kLanguageCmdBase) && size_t(choice) - kLanguageCmdBase < languages.size()) {
@@ -239,7 +248,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR args, int show) {
     WNDCLASSW wc{};
     wc.lpfnWndProc = messages; wc.hInstance = instance; wc.lpszClassName = L"TailRemoteHost";
     RegisterClassW(&wc);
-    HWND window = CreateWindowW(wc.lpszClassName, L"TailRemote", 0, 0,0,0,0,nullptr,nullptr,instance,nullptr);
+    HWND window = CreateWindowW(wc.lpszClassName, L"1807TailRemote", 0, 0,0,0,0,nullptr,nullptr,instance,nullptr);
     if (!window) {
         CloseHandle(traySingle);
         if (hostSingle) CloseHandle(hostSingle);
@@ -247,7 +256,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR args, int show) {
     }
     icon.hWnd = window; icon.uID = 1; icon.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP;
     icon.uCallbackMessage = tray; icon.hIcon = LoadIconW(instance, MAKEINTRESOURCEW(101));
-    wcscpy_s(icon.szTip,L"TailRemote");
+    wcscpy_s(icon.szTip,L"1807TailRemote");
     Shell_NotifyIconW(NIM_ADD, &icon);
     int result = 0;
     std::thread host;
@@ -260,7 +269,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR args, int show) {
             if (!tv::serve(false, quitting, nullptr, nullptr, nullptr, &err)) {
                 std::wstring text = tv::i18n::toWide(err);
                 OutputDebugStringW(text.c_str());
-                MessageBoxW(nullptr, text.c_str(), L"TailRemote", MB_ICONERROR);
+                MessageBoxW(nullptr, text.c_str(), L"1807TailRemote", MB_ICONERROR);
                 result = 1;
             }
             PostMessageW(window,WM_CLOSE,0,0);

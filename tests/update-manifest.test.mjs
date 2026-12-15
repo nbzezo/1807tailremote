@@ -9,8 +9,8 @@ import { createHash } from 'node:crypto';
 test('release manifest uses only the selected repository and hashes its artifacts', () => {
   const dir = mkdtempSync(join(tmpdir(), 'tailremote-manifest-'));
   try {
-    const names = ['TailRemote-9.8.7-arm64.zip', 'TailRemote-9.8.7-arm64.dmg',
-      'TailRemote-9.8.7-windows-x64.zip', 'TailRemote-9.8.7-windows-x64-setup.exe'];
+    const names = ['1807TailRemote-9.8.7-arm64.zip', '1807TailRemote-9.8.7-arm64.dmg',
+      '1807TailRemote-9.8.7-windows-x64.zip', '1807TailRemote-9.8.7-windows-x64-setup.exe'];
     for (const name of names) writeFileSync(join(dir, name), name);
     const output = join(dir, 'latest.json');
     for (const repo of ['nbzezo/1807tailremote', 'example/another-fork']) {

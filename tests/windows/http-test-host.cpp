@@ -4,11 +4,15 @@
 #include <iostream>
 #include <thread>
 int wmain(int argc, wchar_t** argv) {
-    if (argc != 3) return 2;
+    if (argc != 3 && argc != 4) return 2;
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     RoInitialize(RO_INIT_MULTITHREADED);
     std::atomic_bool quitting = false;
     tv::HostTestOptions options;
+    if (argc == 4) {
+        options.windowProcessId = wcstoul(argv[3], nullptr, 10);
+        if (!options.windowProcessId) return 2;
+    }
     options.webDirOverride = argv[1];
     options.transferDirectory = argv[2];
     options.listening = [](int port) { std::cout << port << std::endl; };

@@ -7,9 +7,9 @@
     <key>CFBundleExecutable</key>
     <string>TailRemote</string>
     <key>CFBundleName</key>
-    <string>TailRemote</string>
+    <string>1807TailRemote</string>
     <key>CFBundleDisplayName</key>
-    <string>TailRemote</string>
+    <string>1807TailRemote</string>
     <key>CFBundleIconFile</key>
     <string>TailRemote.icns</string>
     <key>CFBundlePackageType</key>
@@ -17,9 +17,9 @@
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
     <key>CFBundleShortVersionString</key>
-    <string>2.0.0</string>
+    <string>2.0.1</string>
     <key>CFBundleVersion</key>
-    <string>2.0.0</string>
+    <string>2.0.1</string>
     <key>TailRemoteUpdateManifestURL</key>
     <string>https://github.com/nbzezo/1807tailremote/releases/latest/download/latest.json</string>
     <key>LSMinimumSystemVersion</key>

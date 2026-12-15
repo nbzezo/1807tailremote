@@ -4,7 +4,10 @@
 
 <img src="docs/assets/logo.png" width="88" height="88" alt="TailRemote" />
 
-# TailRemote
+# 1807TailRemote
+
+Maintained by **nbzezo**, based on [TailRemote](https://github.com/LewisOrton/tailremote).
+Fork builds: [GitHub Releases](https://github.com/nbzezo/1807tailremote/releases).
 
 **0.5 MB native remote desktop (macOS · Windows · Omarchy), ultra-low-latency, butter smooth, built on Tailscale.**
 

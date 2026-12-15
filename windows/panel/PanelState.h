@@ -39,6 +39,8 @@ extern bool userResized;
 extern LARGE_INTEGER animLastQpc, animQpcFreq;
 extern bool tsCopied, directCopied, tsAiCopied, dirAiCopied;
 extern bool hasFetched;
+extern bool tailscaleInstallBusy;
+extern tv::i18n::Key tailscaleInstallLabel;
 extern std::optional<bool> pending;
 extern bool discovering, stalePeers;
 extern std::vector<Peer> peers;

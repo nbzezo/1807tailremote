@@ -1,5 +1,6 @@
 #include <winsock2.h>
 #include "Host.h"
+#include "WindowSource.h"
 #include "HostInternal.h"
 #include "DisplayModes.h"
 #include "Firewall.h"
@@ -286,6 +287,15 @@ bool serve(bool test, std::atomic_bool& quitting, void* fixtureWindow, const cha
     };
     const std::function<std::vector<Display>()> available = [&] {
         auto outputs = displays();
+        if (options && options->windowProcessId) {
+            appendWindows(outputs);
+            std::erase_if(outputs, [&](const Display& source) {
+                DWORD pid = 0;
+                if (source.window) GetWindowThreadProcessId(source.window, &pid);
+                return pid != options->windowProcessId;
+            });
+            return outputs;
+        }
         if (test && testOutput)
             std::erase_if(outputs,[&](const auto& d){return d.primary || d.id!=testOutput;});
         if (test && fixtureWindow) {

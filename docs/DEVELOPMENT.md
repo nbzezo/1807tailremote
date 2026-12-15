@@ -4,6 +4,17 @@ This document covers building TailRemote from source, signing/notarizing macOS r
 
 ---
 
+## Fork identity
+
+The display name is **1807TailRemote**, maintained as **nbzezo**. Fork versions use
+plain numeric SemVer (starting with 2.0.1); the edition and source commit are shown
+separately in About. Distributed Windows files are named
+`1807TailRemote-<version>-windows-x64-setup.exe` and
+`1807TailRemote-<version>-windows-x64.zip`. macOS downloads use the same product prefix.
+Internal executable, bundle, service, registry and data paths retain their existing
+TailRemote identities so installations upgrade in place. Windows shortcuts are
+replaced with 1807TailRemote shortcuts during installation.
+
 ## Updates for this fork
 
 Windows and macOS builds default to `https://github.com/nbzezo/1807tailremote/releases/latest/download/latest.json`.
