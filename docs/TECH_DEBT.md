@@ -4,6 +4,16 @@ Items from the December 2026 review. The Windows host and the shared web viewer 
 (see `CHANGELOG.md`, Unreleased). What follows is the work still open, by platform, with the
 Windows change to mirror where one exists. None of these items changes runtime performance.
 
+## LAN discovery — before commercial release
+
+Track these three deferred items against the [Windows implementation plan](LAN-HANDOFF.md). All three must be verified before commercial distribution.
+
+| ID | Deferred work | Acceptance |
+| --- | --- | --- |
+| LAN-01 | Replace per-device credentials with cryptographic key pairing. | Verify both endpoints, support revocation and key rotation, require fresh approval after identity loss. A copied name or discovery ID grants no access. |
+| LAN-02 | Restrict approval to the approved session. | With sharing off on B, approving A leaves global sharing off and C cannot join. Ending A removes the grant. Remembered permission can authorize a new separate session. |
+| LAN-03 | Default LAN discovery off, including on public networks. | Fresh installs send no discovery queries or advertisements until enabled. Test network profile changes and preserve explicit user choices on upgrade. |
+
 ## macOS host
 
 | # | Item | Where | Windows reference |

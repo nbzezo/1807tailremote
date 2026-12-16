@@ -21,6 +21,9 @@ struct Peer {
     bool canWake = false;
     std::string mac;
     std::string lastSeen;
+    std::string installationId, lanUrl, tailscaleUrl;
+    bool sharing = false, acceptsRequests = false;
+    bool trusted = false;
     bool operator==(const Peer &) const = default;
 };
 struct DirectAddress {
@@ -124,6 +127,13 @@ inline tv::JsonDoc request(HINTERNET connection, const wchar_t *path, std::strin
     auto doc = tv::JsonDoc::parse(response);
     if (!doc) return fail("invalid response");
     return doc;
+}
+inline tv::JsonDoc lanLocalRequest(const wchar_t* path, std::string body = {}) {
+    Internet session(WinHttpOpen(L"TailRemote", WINHTTP_ACCESS_TYPE_NO_PROXY, nullptr, nullptr, 0), WinHttpCloseHandle);
+    if (!session) return {};
+    WinHttpSetTimeouts(session.get(), 1500, 1500, 1500, 1500);
+    Internet connection(WinHttpConnect(session.get(), L"127.0.0.1", apiPort(), 0), WinHttpCloseHandle);
+    return connection ? request(connection.get(), path, std::move(body)) : tv::JsonDoc{};
 }
 inline Snapshot fetch(std::optional<bool> setting) {
     Snapshot s;
@@ -370,7 +380,8 @@ inline std::optional<DiscoverResult> discover(bool progressive = false, size_t s
         std::string mac = p.str("mac");
         std::string lastSeen = p.str("lastSeen");
         out.peers.push_back({wide(p.str("name", p.str("dns"))), dns, std::move(url), latencyMs, p.str("networkPath"),
-                             std::move(dtype), viewing, std::move(idStr), available, canWake, std::move(mac), std::move(lastSeen)});
+                             std::move(dtype), viewing, std::move(idStr), available, canWake, std::move(mac), std::move(lastSeen),
+                             p.str("installationId"), p.str("lanUrl"), p.str("tailscaleUrl"), p.boolean("sharing"), p.boolean("acceptsRequests"), p.boolean("trusted")});
     });
     return out;
 }

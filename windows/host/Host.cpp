@@ -1,5 +1,8 @@
 #include <winsock2.h>
 #include "Host.h"
+#include "LanDiscovery.h"
+#include "LanHost.h"
+#include "SettingsStore.h"
 #include "UpdateSchedule.h"
 #include "WindowSource.h"
 #include "HostInternal.h"
@@ -53,6 +56,8 @@ std::string directPeerIP(const Req& req) {
     return req.remote_addr.empty() ? "unknown" : req.remote_addr;
 }
 bool isDirectCookieValid(const Req& req, const std::string& token) {
+    if (req.hostPaused && req.hostPaused->load()) return false;
+    if (req.lanGrantActive) return req.lanGrantActive->load();
     if (token.empty() || !req.has_header("Cookie")) return false;
     std::string header = req.get_header_value("Cookie");
     size_t pos = 0;
@@ -235,6 +240,7 @@ bool serve(bool test, std::atomic_bool& quitting, void* fixtureWindow, const cha
         return false;
     }
     std::mutex mutex;
+    std::atomic_bool allConnectionsPaused{false};
     std::mutex directServerMutex;
     Tailnet net;
     DirectConfig directCfg = test ? DirectConfig{} : loadDirectConfig();
@@ -248,6 +254,7 @@ bool serve(bool test, std::atomic_bool& quitting, void* fixtureWindow, const cha
     uint16_t boundDirectPort = 0;
     std::atomic_bool directBindPending{false};
     std::unique_ptr<http::Server> directServer;
+    std::unique_ptr<lan::Host> lanHost;
     std::thread directThread;
     AuthFailureMap authFailures;
     Rtc rtc;
@@ -325,7 +332,11 @@ bool serve(bool test, std::atomic_bool& quitting, void* fixtureWindow, const cha
     bool restorePending=physicalModes;
     const std::function<bool(const Req&)> local = [&](const Req& r){ return r.get_header_value("Host") == localHost && !r.has_header("X-Forwarded-For"); };
     server.set_pre_routing_handler([&](const Req& r, Res& res) {
+        r.hostPaused = &allConnectionsPaused;
         bool hostLocal = local(r);
+        if (!hostLocal && allConnectionsPaused) {
+            replyError(res, "Connections are paused", 403); return http::Server::HandlerResponse::Handled;
+        }
         auto host = r.get_header_value("Host");
         bool allowed = hostLocal;
         if (!allowed && !test && !r.has_header("Tailscale-Funnel-Request")) {
@@ -350,6 +361,9 @@ bool serve(bool test, std::atomic_bool& quitting, void* fixtureWindow, const cha
             (r.method != "GET" && r.method != "HEAD" && r.get_header_value("Origin") != (hostLocal ? "http://" : "https://") + host)) {
             replyError(res, "Private same-origin connection required", 403);
             return http::Server::HandlerResponse::Handled;
+        }
+        if (!hostLocal && r.has_header("X-TailRemote-LAN-Grant") && (!lanHost || !lanHost->authorizeFallback(r))) {
+            replyError(res, "LAN grant revoked or unavailable", 403); return http::Server::HandlerResponse::Handled;
         }
         if (!checkBodyLimit(r, res)) {
             return http::Server::HandlerResponse::Handled;
@@ -419,6 +433,10 @@ bool serve(bool test, std::atomic_bool& quitting, void* fixtureWindow, const cha
             return false;
         }
         srv->set_pre_routing_handler([&](const Req& r, Res& res) {
+            r.hostPaused = &allConnectionsPaused;
+            if (allConnectionsPaused) {
+                replyError(res, "Connections are paused", 403); return http::Server::HandlerResponse::Handled;
+            }
             DirectConfig cfgCopy;
             {
                 std::lock_guard lock(mutex);
@@ -612,17 +630,141 @@ bool serve(bool test, std::atomic_bool& quitting, void* fixtureWindow, const cha
     };
 
     registerCommonRoutes(server, false);
+    server.Get("/api/lan/status", [&](const Req& r, Res& res) {
+        if (!local(r)) return replyError(res, "Local settings required", 403);
+        auto doc = MutJsonDoc::object(); auto out = doc.root();
+        out.set("discovery", lan::discoveryEnabled()).set("port", lanHost ? lanHost->port() : 0)
+            .set("receiving", lanHost && lanHost->approvals().receiving()).set("paused", allConnectionsPaused.load());
+        auto blocked = out.addArr("blocked"); if (lanHost) for (const auto& id : lanHost->approvals().blocked()) blocked.push(id);
+        auto history = out.addArr("history");
+        if (lanHost) for (const auto& item : lanHost->approvals().history(GetTickCount64())) {
+            bool active = false;
+            { std::lock_guard lock(mutex); for (const auto& [id, session] : sessions) if (session.owner == "lan:" + item.id) active = true; }
+            history.pushObj().set("name", item.name).set("source", item.peer).set("installationId", item.installationId)
+                .set("state", lan::requestStateName(item.state)).set("active", active).set("ageMs", GetTickCount64() - item.created);
+        }
+        reply(res, doc);
+    });
+    server.Get("/api/lan/permissions", [&](const Req& r, Res& res) {
+        if (!local(r)) return replyError(res, "Local settings required", 403);
+        auto doc = MutJsonDoc::array();
+        if (lanHost) for (const auto& permission : lanHost->permissions().list())
+            doc.root().pushObj().set("installationId", permission.installationId).set("name", permission.name)
+                .set("outgoing", permission.outgoing).set("autoConnect", permission.autoConnect)
+                .set("autoEnableSharing", permission.autoEnableSharing).set("lastConnected", permission.lastConnected);
+        reply(res, doc);
+    });
+    server.Post("/api/lan/permissions", [&](const Req& r, Res& res) {
+        if (!local(r) || test || !lanHost) return replyError(res, "Local settings required", 403);
+        auto doc = parseBody(r.body); auto body = doc.root();
+        if (!doc.isObject()) return replyError(res, "Invalid permission update", 400);
+        auto id = body.str("installationId"); bool outgoing = body.boolean("outgoing");
+        bool saved = false;
+        std::vector<std::string> revokedOwners;
+        if (body.boolean("revokeAll")) {
+            auto permissions = lanHost->permissions().list(); saved = lanHost->permissions().revokeAll();
+            if (saved) for (const auto& item : permissions) {
+                wol::forgetInstallation(item.installationId);
+                auto owners = lanHost->approvals().revokeInstallation(item.installationId);
+                revokedOwners.insert(revokedOwners.end(), owners.begin(), owners.end());
+            }
+        } else if (body.boolean("revoke")) {
+            saved = lanHost->permissions().revoke(id, outgoing);
+            if (saved) wol::forgetInstallation(id);
+            if (saved) revokedOwners = lanHost->approvals().revokeInstallation(id);
+        } else {
+            for (auto permission : lanHost->permissions().list()) if (permission.installationId == id && permission.outgoing == outgoing) {
+                if (body["name"].isString()) permission.name = body.str("name");
+                if (body["autoConnect"].isBool()) permission.autoConnect = body.boolean("autoConnect");
+                if (body["autoEnableSharing"].isBool()) permission.autoEnableSharing = body.boolean("autoEnableSharing");
+                saved = lanHost->permissions().put(permission); break;
+            }
+        }
+        if (!saved) return replyError(res, "Could not update saved permission", 500);
+        std::vector<std::shared_ptr<Session>> revoked;
+        { std::lock_guard lock(mutex);
+            for (auto it = sessions.begin(); it != sessions.end();) {
+                if (std::find(revokedOwners.begin(), revokedOwners.end(), it->second.owner) != revokedOwners.end()) {
+                    revoked.push_back(std::move(it->second.session)); it = sessions.erase(it);
+                } else ++it;
+            }
+        }
+        auto out = MutJsonDoc::object(); out.root().set("ok", true); reply(res, out);
+    });
+    server.Get("/api/lan/pending", [&](const Req& r, Res& res) {
+        if (!local(r)) return replyError(res, "Local settings required", 403);
+        auto doc = MutJsonDoc::array();
+        if (lanHost) for (const auto& item : lanHost->approvals().pending(GetTickCount64()))
+            doc.root().pushObj().set("requestId", item.id).set("name", item.name).set("source", item.peer).set("code", item.code)
+                .set("remainingMs", static_cast<int>(lan::ApprovalQueue::timeoutMs - std::min<uint64_t>(lan::ApprovalQueue::timeoutMs, GetTickCount64() - item.created)));
+        reply(res, doc);
+    });
+    server.Post("/api/lan/decision", [&](const Req& r, Res& res) {
+        if (!local(r) || test) return replyError(res, "Local settings required", 403);
+        auto doc = parseBody(r.body);
+        if (!doc.isObject() || !doc.root()["accept"].isBool()) return replyError(res, "Invalid decision", 400);
+        bool remembered = false;
+        if (!lanHost || !lanHost->decide(doc.root().str("requestId"), doc.root().boolean("accept"), doc.root().boolean("remember"), &remembered))
+            return replyError(res, "Request expired, screen locked, or sharing could not be enabled", 409);
+        auto out = MutJsonDoc::object(); out.root().set("ok", true).set("rememberAvailable", true).set("remembered", remembered); reply(res, out);
+    });
+    server.Post("/api/lan/settings", [&](const Req& r, Res& res) {
+        if (!local(r) || test) return replyError(res, "Local settings required", 403);
+        auto doc = parseBody(r.body); auto body = doc.root();
+        if (!doc.isObject()) return replyError(res, "Invalid settings", 400);
+        if (body["discovery"].isBool() && !lan::setDiscoveryEnabled(body.boolean("discovery")))
+            return replyError(res, "Could not save discovery preference", 500);
+        std::vector<std::shared_ptr<Session>> revoked;
+        if (lanHost) {
+            if (body["discovery"].isBool()) lanHost->refreshAdvertisement();
+            if (body["receiving"].isBool()) lanHost->approvals().setReceiving(body.boolean("receiving"));
+            if (body["paused"].isBool()) {
+                bool paused = body.boolean("paused"); allConnectionsPaused = paused; lanHost->approvals().setPaused(paused);
+                if (paused) {
+                    std::lock_guard lock(mutex);
+                    for (auto& [id, active] : sessions) revoked.push_back(std::move(active.session));
+                    sessions.clear();
+                }
+            }
+            auto block = body.str("block"); if (!block.empty()) lanHost->approvals().block(block);
+            auto unblock = body.str("unblock"); if (!unblock.empty()) lanHost->approvals().unblock(unblock);
+            auto disconnect = body.str("disconnect", block);
+            if (!disconnect.empty()) {
+                auto owners = lanHost->approvals().revokeInstallation(disconnect);
+                std::lock_guard lock(mutex);
+                for (auto it = sessions.begin(); it != sessions.end();) {
+                    if (std::find(owners.begin(), owners.end(), it->second.owner) != owners.end()) { revoked.push_back(std::move(it->second.session)); it = sessions.erase(it); }
+                    else ++it;
+                }
+            }
+            if (body.boolean("disconnectAll")) {
+                auto history = lanHost->approvals().history(GetTickCount64());
+                for (const auto& item : history) lanHost->approvals().revokeInstallation(item.installationId);
+                std::lock_guard lock(mutex);
+                for (auto& [id, active] : sessions) revoked.push_back(std::move(active.session)); sessions.clear();
+            }
+            auto blocked = lanHost->approvals().blocked();
+            if (!settings::update([&](MutJsonVal root) {
+                if (body["receiving"].isBool()) root.set("lanReceiving", body.boolean("receiving"));
+                if (body["paused"].isBool()) root.set("lanPaused", body.boolean("paused"));
+                auto array = root.addArr("lanBlocked"); for (const auto& id : blocked) array.push(id);
+            })) return replyError(res, "Could not persist LAN settings", 500);
+        }
+        auto out = MutJsonDoc::object(); out.root().set("ok", true); reply(res, out);
+    });
     server.Get("/api/peers", [&](const Req& r, Res& res){
         if (!local(r)) return replyError(res, "Local settings required", 403);
         std::vector<TailnetPeer> peers;
-        bool online = false;
-        {std::lock_guard lock(mutex); online = !net.authority.empty(); peers = net.peers;}
+        {std::lock_guard lock(mutex); if (!net.authority.empty()) peers = net.peers;}
         auto writePeers = [&](const std::vector<TailnetPeer>& list, bool complete) {
             auto outDoc = MutJsonDoc::array();
+            lan::CredentialVault vault; auto aliases = vault.list();
             for (const auto& p : list) {
+                std::string displayName = p.name;
+                for (const auto& alias : aliases) if (alias.outgoing && alias.installationId == p.installationId && !alias.name.empty()) displayName = alias.name;
                 auto row = outDoc.root().pushObj();
                 row.set("id", p.id)
-                   .set("name", p.name)
+                   .set("name", displayName)
                    .set("dns", p.dns)
                    .set("os", p.os)
                    .set("url", p.url.empty() ? (p.dns.empty() ? std::string() : ("https://" + p.dns + ":7443")) : p.url)
@@ -630,6 +772,12 @@ bool serve(bool test, std::atomic_bool& quitting, void* fixtureWindow, const cha
                    .set("available", p.available)
                    .set("canWake", !p.lan.empty())
                    .set("viewing", p.viewing);
+                row.set("installationId", p.installationId)
+                   .set("lanUrl", p.lanUrl)
+                   .set("tailscaleUrl", p.tailscaleUrl)
+                   .set("sharing", p.sharing)
+                   .set("acceptsRequests", p.acceptsRequests);
+                row.set("trusted", p.trusted);
                 if (!p.lan.empty()) {
                     row.set("mac", p.lan.front().mac)
                        .set("broadcast", p.lan.front().broadcast)
@@ -642,8 +790,6 @@ bool serve(bool test, std::atomic_bool& quitting, void* fixtureWindow, const cha
             res.set_header("X-Discovery-Complete", complete ? "1" : "0");
             reply(res, outDoc);
         };
-        if (!online) return writePeers({}, true);
-
         const bool progressive = r.has_param("progressive") && r.get_param_value("progressive") == "1";
         if (!progressive) {
             auto found = availableDesktops(peers);
@@ -764,9 +910,35 @@ bool serve(bool test, std::atomic_bool& quitting, void* fixtureWindow, const cha
         return false;
     }
     localHost = "127.0.0.1:" + std::to_string(port);
-    if (!test && directCfg.enabled) {
+    if (!test) {
+        lanHost = std::make_unique<lan::Host>([&] {
+            std::lock_guard lock(mutex); return directCfg.enabled;
+        }, [&] {
+            std::lock_guard dlock(directServerMutex);
+            DirectConfig next;
+            { std::lock_guard lock(mutex); next = directCfg; }
+            next.enabled = true;
+            if (next.token.empty()) next.token = generateDirectToken();
+            return !next.token.empty() && applyDirectConfigLocked(next, true);
+        }, [&](http::Server& srv) { registerCommonRoutes(srv, true); }, std::string(), [&] {
+            std::lock_guard lock(mutex); return net.authority.empty() ? std::string() : "https://" + net.authority;
+        });
+        {
+            auto saved = settings::read(); auto preferences = saved.root();
+            lanHost->approvals().setReceiving(preferences.boolean("lanReceiving", true));
+            allConnectionsPaused = preferences.boolean("lanPaused", false);
+            lanHost->approvals().setPaused(allConnectionsPaused);
+            preferences["lanBlocked"].forEachArray([&](JsonVal id) { if (id.isString()) lanHost->approvals().block(id.str()); });
+        }
+        uint16_t preferredLanPort;
+        { std::lock_guard lock(mutex); preferredLanPort = directCfg.port == 7445 ? 0 : 7445; }
+        if (!lanHost->start(true, "0.0.0.0", preferredLanPort)) lanHost.reset();
+    }
+    if (!test) {
         std::lock_guard dlock(directServerMutex);
-        if (!applyDirectConfigLocked(directCfg, false)) {
+        DirectConfig startup;
+        { std::lock_guard lock(mutex); startup = directCfg; }
+        if (startup.enabled && !applyDirectConfigLocked(startup, false)) {
             directBindPending.store(true, std::memory_order_release);
         }
     }
@@ -893,6 +1065,7 @@ bool serve(bool test, std::atomic_bool& quitting, void* fixtureWindow, const cha
     });
     if (options && options->listening) options->listening(port);
     server.listen_after_bind();
+    if (lanHost) lanHost->stop();
     stopDirectServer();
     maintenance.request_stop();
     maintenance.join();

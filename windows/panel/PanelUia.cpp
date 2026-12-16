@@ -7,7 +7,7 @@ namespace {
 
 std::vector<int> visibleInteractiveIds() {
     std::vector<int> ids{TabTailscale, TabDirect, WinMinBtn, WinCloseBtn, Copy, TsOpenConsole,
-                         TsCopyAiBtn, DirPortPill, DirToggle, DirCopyAiBtn, DirAddrCombo, DirCopyBtn, DirResetBtn};
+                         TsCopyAiBtn, DirPortPill, DirToggle, DirCopyAiBtn, DirAddrCombo, DirCopyBtn, DirResetBtn, LanSettings};
     for (int id = FirstPeer; id < int(controls.size()); ++id) ids.push_back(id);
     ids.insert(ids.end(), {FooterVersion, RemoteUnlock, Login});
     std::erase_if(ids, [](int id) { return id < 0 || id >= int(controls.size()) || !controls[id].visible; });
@@ -45,6 +45,7 @@ std::wstring automationIdFor(int id) {
     case Login:         return L"Login";
     case WinMinBtn:     return L"WinMinBtn";
     case WinCloseBtn:   return L"WinCloseBtn";
+    case LanSettings: return L"LanSettings";
     default: break;
     }
     if (id >= FirstPeer && size_t(id - FirstPeer) < peers.size()) {

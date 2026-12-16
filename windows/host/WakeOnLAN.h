@@ -31,6 +31,7 @@ struct CachedPeerWol {
     std::string subnet;
     std::vector<LanInterface> lan;
     int64_t updatedAt = 0;
+    std::string installationId;
 };
 
 struct WakeResult {
@@ -70,6 +71,7 @@ bool sendMagicPacket(std::string_view mac, std::string_view broadcast, std::stri
 
 std::vector<CachedPeerWol> loadCachedPeers();
 void cacheOnlinePeers(const std::vector<TailnetPeer>& peers);
+bool forgetInstallation(std::string_view installationId);
 std::optional<CachedPeerWol> findCachedPeer(std::string_view query);
 
 WakeResult wakeInterfaces(

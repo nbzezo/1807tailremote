@@ -1,5 +1,6 @@
 #include "WindowSource.h"
 #include "HostInternal.h"
+#include "LanDiscovery.h"
 #include "I18n.h"
 #include "DisplayModes.h"
 #include "Service.h"
@@ -193,7 +194,7 @@ void registerCommonRoutes(http::Server& srv, bool isDirect, const bool& test,
                           std::string& directError, std::string& lastSessionError,
                           uint64_t& lastSessionErrorAtMs, bool& restorePending,
                           std::optional<std::chrono::steady_clock::time_point>& idleSince) {
-    auto ownerOf = [isDirect](const Req& r) { return isDirect ? directPeerIP(r) : peerIP(r); };
+    auto ownerOf = [isDirect](const Req& r) { return !r.lanOwner.empty() ? r.lanOwner : (isDirect ? directPeerIP(r) : peerIP(r)); };
     auto writeLanList = [](MutJsonVal arr, const std::vector<LanInterface>& lans) {
         for (const auto& iface : lans) {
             auto row = arr.pushObj();
@@ -214,6 +215,7 @@ void registerCommonRoutes(http::Server& srv, bool isDirect, const bool& test,
         }
         auto doc = MutJsonDoc::object();
         doc.root().set("service", "tailremote")
+                  .set("installationId", test ? std::string() : lan::installationId())
                   .set("name", deviceName())
                   .set("deviceType", deviceType())
                   .set("viewing", viewing);

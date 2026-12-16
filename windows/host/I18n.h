@@ -139,6 +139,9 @@ enum class Key {
     AiDirectFailed,
     AiTailscaleFailed,
     TailscaleInstall,
+    LanSettings,
+    LanRequestTitle,
+    LanWaitingTitle,
 
     Count
 };

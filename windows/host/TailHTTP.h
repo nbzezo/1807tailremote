@@ -6,10 +6,12 @@
 #include <cstdint>
 #include <functional>
 #include <mutex>
+#include <memory>
 #include <string>
 #include <string_view>
 #include <vector>
 
+namespace tv::lan { class TlsIdentity; }
 namespace tv::http {
 class TransferPacer {
 public:
@@ -49,6 +51,10 @@ struct Request {
     int remote_port{};
     uint64_t contentLength{};
     Fields headers, params;
+    // Internal transport metadata. These fields are never populated from headers.
+    mutable std::shared_ptr<std::atomic_bool> lanGrantActive;
+    mutable std::string lanOwner;
+    mutable const std::atomic_bool* hostPaused = nullptr;
     bool has_header(std::string_view key) const;
     std::string get_header_value(std::string_view key) const;
     bool has_param(const std::string& key) const { return params.contains(key); }
@@ -82,7 +88,10 @@ public:
     void Post(std::string path, Handler h) { routes.push_back({"POST", std::move(path), std::move(h), {}}); }
     void Post(std::string path, StreamHandler h) { routes.push_back({"POST", std::move(path), {}, std::move(h)}); }
     void set_pre_routing_handler(PreRoute h) { pre = std::move(h); }
+    void set_fallback_handler(StreamHandler handler) { fallback_ = std::move(handler); }
     void mount(const std::wstring& path);
+    // Configure before binding. Existing HTTP listeners keep their current transport.
+    void setTlsIdentity(std::shared_ptr<lan::TlsIdentity> identity) { tlsIdentity_ = std::move(identity); }
     int bind_to_any_port(const char* address) { return bind(address, 0); }
     bool bind_to_port(const char* address, int port) { return bind(address, port) > 0; }
     void listen_after_bind();
@@ -95,11 +104,13 @@ private:
     std::wstring root;
     std::vector<Route> routes;
     PreRoute pre;
+    StreamHandler fallback_;
     bool wsaOk_ = false;
     SOCKET listener = INVALID_SOCKET;
     std::atomic<bool> stopping_{false};
     std::mutex mutex;
     std::condition_variable done;
     std::vector<SOCKET> workers;
+    std::shared_ptr<lan::TlsIdentity> tlsIdentity_;
 };
 } // namespace tv::http

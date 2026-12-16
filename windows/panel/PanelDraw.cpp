@@ -121,7 +121,7 @@ std::wstring peerRelaySubtitle(const Peer &peer, std::string &relayTagOut) {
     relayTagOut = region.empty() ? "DERP" : ("DERP (" + region + ")");
     std::wstring sub;
     if (!stalePeers && peer.viewing) {
-        sub = T(tv::i18n::Key::DeviceConnected);
+        sub = (peer.lanUrl.empty() ? L"Tailscale · " : L"LAN · ") + T(tv::i18n::Key::DeviceConnected);
         if (peer.latencyMs) {
             sub += L" \u00B7 " + std::to_wstring(*peer.latencyMs) + L" ms";
         }
@@ -130,8 +130,11 @@ std::wstring peerRelaySubtitle(const Peer &peer, std::string &relayTagOut) {
         }
         return sub;
     }
+    sub = peer.lanUrl.empty() ? L"Tailscale" : L"LAN";
+    if (!peer.lanUrl.empty()) sub += peer.trusted ? (model.language == "vi" ? L" · Đã ghi nhớ" : L" · Remembered") :
+        (model.language == "vi" ? L" · Cần chấp nhận" : L" · Approval required");
     if (peer.latencyMs) {
-        sub = std::to_wstring(*peer.latencyMs) + L" ms";
+        sub += L" · " + std::to_wstring(*peer.latencyMs) + L" ms";
     }
     if (isRelayed) {
         if (!sub.empty()) sub += L" \u00B7 ";
@@ -768,6 +771,7 @@ void paint() {
             drawControl(id);
         rt->PopAxisAlignedClip();
         drawControl(PeersTitle);
+        drawControl(LanSettings);
         drawControl(EmptyLabel);
         for (int id = FirstPeer; id < int(controls.size()); ++id) drawControl(id);
         rt->SetTransform(D2D1::Matrix3x2F::Identity());

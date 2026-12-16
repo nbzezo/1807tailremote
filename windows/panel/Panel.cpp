@@ -48,7 +48,7 @@ int width = 520, height = 434;
 std::optional<QrCode> qr;
 
 static std::vector<int> focusOrder() {
-    std::vector<int> order{TabTailscale, TabDirect, WinMinBtn, WinCloseBtn, Copy, TsOpenConsole,
+    std::vector<int> order{TabTailscale, TabDirect, WinMinBtn, WinCloseBtn, LanSettings, Copy, TsOpenConsole,
                            TsCopyAiBtn, DirPortPill, DirToggle, DirCopyAiBtn, DirAddrCombo, DirCopyBtn, DirResetBtn};
     for (int id = FirstPeer; id < int(controls.size()); ++id) order.push_back(id);
     order.insert(order.end(), {FooterVersion, RemoteUnlock, Login});
@@ -411,8 +411,10 @@ LRESULT CALLBACK proc(HWND w, UINT msg, WPARAM a, LPARAM b) {
         return 0;
     }
     case WM_TIMER:
-        if (a == 1)
+        if (a == 1) {
+            pollLanApproval();
             refresh();
+        }
         if (a == 3)
             beginDiscovery(true);
         if (a == 2) {
@@ -739,6 +741,9 @@ LRESULT CALLBACK proc(HWND w, UINT msg, WPARAM a, LPARAM b) {
         }
         return 0;
     }
+    case lanApprovalReady:
+        showLanApproval(reinterpret_cast<LanApprovalPrompt*>(b));
+        return 0;
     case directDone: {
         std::unique_ptr<std::wstring> err((std::wstring *)b);
         portApplying = false;

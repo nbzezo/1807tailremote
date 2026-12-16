@@ -51,7 +51,16 @@ constexpr UINT fetched = WM_APP + 1, discovered = WM_APP + 2, serviceDone = WM_A
                vddActionDone = WM_APP + 11, triggerManualUpdateCheck = WM_APP + 20,
                triggerSilentUpdateCheck = WM_APP + 21, uiaActivateMsg = WM_APP + 22,
                wakeDone = WM_APP + 23, tailscaleInstallStage = WM_APP + 24,
-               tailscaleInstallDone = WM_APP + 25;
+               tailscaleInstallDone = WM_APP + 25, lanApprovalReady = WM_APP + 26;
+struct LanApprovalPrompt {
+    std::string id;
+    std::wstring name, source, code;
+    int remainingMs = 0;
+};
+void pollLanApproval();
+void showLanApproval(LanApprovalPrompt* prompt);
+void showLanSettings();
+void connectLanPeer(panel::Peer peer);
 
 enum ID {
     QR = 10,
@@ -72,6 +81,7 @@ enum ID {
     TsOpenConsole = 31,
     TsCopyAiBtn = 32,
     DirCopyAiBtn = 33,
+    LanSettings = 34,
     StatusLabel, SectionLabel, HostLabel, HintLabel, DirectTitle, DirectSubtitle, NoInterface,
     PeersTitle, EmptyLabel, FirstPeer
 };

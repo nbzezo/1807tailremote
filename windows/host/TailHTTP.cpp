@@ -1,4 +1,5 @@
 #include "TailHTTP.h"
+#include "LanTls.h"
 #include "WinFs.h"
 #include <ws2tcpip.h>
 #include <algorithm>
@@ -9,6 +10,7 @@
 namespace tv::http {
 namespace {
 using View = std::string_view;
+thread_local lan::TlsConnection* tlsConnection = nullptr;
 constexpr size_t headerLimit = 65536;
 std::string lower(View text) {
     std::string result(text);
@@ -60,7 +62,8 @@ bool decode(View input, std::string& out, bool query) {
 }
 bool writeAll(SOCKET socket, View data) {
     while (!data.empty()) {
-        int n = send(socket, data.data(), int(std::min<size_t>(65536, data.size())), 0);
+        int count = int(std::min<size_t>(65536, data.size()));
+        int n = tlsConnection ? tlsConnection->write(data.data(), count) : send(socket, data.data(), count, 0);
         if (n <= 0) return false;
         data.remove_prefix(n);
     }
@@ -85,7 +88,7 @@ struct Input {
             if (rem == 0) rem = 1;
             setRecvTimeout(rem);
         }
-        int n = recv(socket, buffer.data(), int(buffer.size()), 0);
+        int n = tlsConnection ? tlsConnection->read(buffer.data(), int(buffer.size())) : recv(socket, buffer.data(), int(buffer.size()), 0);
         if (n <= 0) return false;
         pending = View(buffer.data(), n);
         return true;
@@ -461,6 +464,13 @@ bool Server::staticFile(const std::string& path, Response& res) const {
 }
 
 void Server::serve(SOCKET s, std::string peer, int port) {
+    std::unique_ptr<lan::TlsConnection> secure;
+    struct ResetTls { ~ResetTls() { tlsConnection = nullptr; } } resetTls;
+    if (tlsIdentity_) {
+        secure = std::make_unique<lan::TlsConnection>(s, *tlsIdentity_);
+        if (!secure->handshake()) return;
+        tlsConnection = secure.get();
+    }
     Input input{s, {}, {}};
     for (;;) {
         Request req;
@@ -488,7 +498,8 @@ void Server::serve(SOCKET s, std::string peer, int port) {
                 return r.method == method && match(r.path, req);
             });
             if (route == routes.end()) {
-                if (method != "GET" || !staticFile(req.path, res)) res.status = 404;
+                if (fallback_) fallback_(req, res, read);
+                else if (method != "GET" || !staticFile(req.path, res)) res.status = 404;
             } else if (route->stream) route->stream(req, res, read);
             else {
                 bool ok = (method == "GET");
@@ -506,7 +517,7 @@ void Server::serve(SOCKET s, std::string peer, int port) {
         }
         close |= !consumed;
         if (!respond(s, res, req.method == "HEAD", close)) break;
-        if (close) { lingerClose(s); break; }
+        if (close) { if (!tlsConnection) lingerClose(s); break; }
     }
 }
 Server::Server() {

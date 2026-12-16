@@ -115,7 +115,8 @@ if(MSVC)
 endif()
 
 add_library(host STATIC host/DisplayModes.cpp host/DropTargetProbe.cpp host/Host.cpp host/HostRoutes.cpp host/HostSessionRoutes.cpp host/TailHTTP.cpp host/Tailnet.cpp host/SettingsStore.cpp host/HttpClient.cpp host/Preferences.cpp host/Peer.cpp host/Service.cpp host/Cli.cpp host/Transfer.cpp host/DirectNetwork.cpp host/Firewall.cpp host/WakeOnLAN.cpp host/I18n.cpp host/Updater.cpp host/UpdaterApply.cpp host/VirtualDisplay.cpp)
-target_link_libraries(host PUBLIC rtc winhttp wtsapi32 wintrust version setupapi newdev windowscodecs powrprof)
+target_sources(host PRIVATE host/LanDiscovery.cpp host/LanTls.cpp host/LanHost.cpp host/LanClient.cpp host/LanCredentials.cpp)
+target_link_libraries(host PUBLIC rtc winhttp wtsapi32 wintrust version setupapi newdev windowscodecs powrprof dnsapi secur32 ncrypt)
 
 add_executable(TailRemote WIN32 host/Main.cpp Packaging/Icon.rc panel/Panel.cpp panel/PanelLayout.cpp panel/PanelDraw.cpp panel/PanelActions.cpp panel/PanelRender.cpp panel/PanelDialogs.cpp panel/PanelPopupMenu.cpp panel/PanelUia.cpp panel/MiniQr.c panel/app.manifest installer/Installer.cpp installer/InstallerCore.cpp installer/LzmaBcj.c)
 tv_add_version_rc(TailRemote "1807TailRemote" "TailRemote" "TailRemote.exe")
@@ -128,6 +129,7 @@ endif()
 target_compile_definitions(TailRemote PRIVATE "TAILREMOTE_BUILD_COMMIT=\"${TAILREMOTE_BUILD_COMMIT}\"")
 target_include_directories(TailRemote PRIVATE host panel installer)
 target_link_libraries(TailRemote PRIVATE host comctl32 d2d1 dwrite uiautomationcore)
+target_sources(TailRemote PRIVATE panel/PanelLan.cpp)
 
 add_executable(tailremote-cli host/CliMain.c)
 tv_add_version_rc(tailremote-cli "1807TailRemote CLI" "tailremote" "tailremote.com")
@@ -158,6 +160,27 @@ endif()
 option(TAILREMOTE_BUILD_TESTS "Build Windows unit tests" OFF)
 if(TAILREMOTE_BUILD_TESTS)
   enable_testing()
+
+  add_executable(test_lan_merge tests/test_lan_merge.cpp)
+  target_include_directories(test_lan_merge PRIVATE host)
+  add_test(NAME test_lan_merge COMMAND test_lan_merge)
+
+  add_executable(test_lan_tls tests/test_lan_tls.cpp)
+  target_link_libraries(test_lan_tls PRIVATE host)
+  add_test(NAME test_lan_tls COMMAND test_lan_tls)
+
+  add_executable(test_lan_approval tests/test_lan_approval.cpp)
+  target_include_directories(test_lan_approval PRIVATE host)
+  add_test(NAME test_lan_approval COMMAND test_lan_approval)
+
+  add_executable(test_lan_flow tests/test_lan_flow.cpp)
+  target_link_libraries(test_lan_flow PRIVATE host)
+  add_test(NAME test_lan_flow COMMAND test_lan_flow)
+  set_tests_properties(test_lan_tls test_lan_flow PROPERTIES TIMEOUT 30)
+
+  add_executable(test_lan_credentials tests/test_lan_credentials.cpp)
+  target_link_libraries(test_lan_credentials PRIVATE host)
+  add_test(NAME test_lan_credentials COMMAND test_lan_credentials)
 
   add_executable(test_serve_ports tests/test_serve_ports.cpp)
   target_include_directories(test_serve_ports PRIVATE host)

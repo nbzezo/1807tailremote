@@ -131,7 +131,10 @@ constexpr Table kEn = {
     "Could not set up virtual display: {error}",
     "Direct network couldn’t start on this port.",
     "Tailscale connection hit an unexpected issue.",
-    "Install Tailscale"
+    "Install Tailscale",
+    "LAN settings",
+    "Connection request",
+    "Waiting for approval"
 };
 
 constexpr Table kZhHans = {
@@ -1050,6 +1053,11 @@ std::wstring tr(std::string_view lang, Key key) {
     int idx = langIndex(resolved);
     size_t k = static_cast<size_t>(key);
     if (k >= static_cast<size_t>(Key::Count)) return {};
+    if (resolved == "vi") {
+        if (key == Key::LanSettings) return L"Cài đặt LAN";
+        if (key == Key::LanRequestTitle) return L"Yêu cầu kết nối";
+        if (key == Key::LanWaitingTitle) return L"Đang chờ chấp nhận";
+    }
     if (key == Key::TailscaleInstall) {
         constexpr std::array<const char*, kLangCount> labels = {
             "Install Tailscale", "安装 Tailscale", "安裝 Tailscale", "Tailscale をインストール",

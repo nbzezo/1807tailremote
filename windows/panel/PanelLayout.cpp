@@ -176,7 +176,8 @@ int maxContentScroll() {
 }
 
 void layoutDevices() {
-    putScrollable(PeersTitle, 22, deviceTop() - 26, width - 44, 20);
+    putScrollable(PeersTitle, 22, deviceTop() - 26, width - 132, 20);
+    putScrollable(LanSettings, width - 112, deviceTop() - 29, 90, 24);
     for (size_t i = 0; i < peers.size(); ++i)
         putScrollable(FirstPeer + int(i), 21, deviceTop() + 1 + int(i) * kRowH, width - 42, kRowH);
     putScrollable(EmptyLabel, 36, deviceTop() + 12, width - 72, 32);
@@ -343,6 +344,7 @@ void render(bool forceLayout) {
         set(SectionLabel, T(tv::i18n::Key::SectionShareThisPc));
         set(TsOpenConsole, T(tv::i18n::Key::TailscaleOpenConsole));
         set(PeersTitle, T(tv::i18n::Key::SectionMyDevices));
+        set(LanSettings, T(tv::i18n::Key::LanSettings));
         set(RemoteUnlock, T(tv::i18n::Key::RemoteUnlockLabel));
         set(Login, T(tv::i18n::Key::LaunchAtLoginLabel));
         set(NoInterface, T(tv::i18n::Key::DirectStatusNoInterface));

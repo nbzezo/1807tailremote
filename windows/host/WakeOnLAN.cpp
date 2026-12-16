@@ -356,6 +356,7 @@ std::vector<CachedPeerWol> loadCachedPeers() {
         if (name.empty() || !normMac) return;
         CachedPeerWol e{std::string(key), std::move(name), val.str("dns"), val.str("deviceType", "laptop"),
                         *normMac, val.str("ip"), val.str("broadcast"), val.str("subnet"), {}, val.i64("updatedAt", 0)};
+        e.installationId = val.str("installationId");
         val["lan"].forEachArray([&](JsonVal item) {
             if (!item.isObject()) return;
             auto m = normalizeMac(item.str("mac"));
@@ -385,6 +386,7 @@ void cacheOnlinePeers(const std::vector<TailnetPeer>& peers) {
             const auto& pri = p.lan.front();
             auto entry = map.addObj(key.c_str());
             entry.set("name", p.name.empty() ? p.dns : p.name).set("dns", p.dns)
+                 .set("installationId", p.installationId)
                  .set("deviceType", p.deviceType.empty() ? "laptop" : p.deviceType)
                  .set("mac", pri.mac).set("ip", pri.ip).set("broadcast", pri.broadcast)
                  .set("subnet", pri.subnet).set("updatedAt", now);
@@ -394,6 +396,16 @@ void cacheOnlinePeers(const std::vector<TailnetPeer>& peers) {
             }
         }
     });
+}
+
+bool forgetInstallation(std::string_view installationId) {
+    if (installationId.empty()) return false;
+    std::vector<std::string> keys;
+    auto saved = settings::read();
+    saved["wolPeers"].forEachObject([&](std::string_view key, JsonVal value) {
+        if (value.str("installationId") == installationId || key == "lan:" + std::string(installationId)) keys.emplace_back(key);
+    });
+    return settings::update([&](MutJsonVal root) { auto map = root.ensureObj("wolPeers"); for (const auto& key : keys) map.erase(key.c_str()); });
 }
 
 std::optional<CachedPeerWol> findCachedPeer(std::string_view query) {

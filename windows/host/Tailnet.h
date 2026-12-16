@@ -11,6 +11,10 @@ enum class TailnetErrKind { None, Transient, Fatal };
 bool tailscale(std::wstring args, std::string& out, std::string& err, TailnetErrKind* kindOut = nullptr);
 struct TailnetPeer {
     std::string id, name, dns, os, curAddr, relay, url, deviceType, lastSeen;
+    std::string installationId, lanUrl, tailscaleUrl;
+    bool sharing = false;
+    bool acceptsRequests = false;
+    bool trusted = false;
     bool online = true;
     bool active = false;
     bool available = true;

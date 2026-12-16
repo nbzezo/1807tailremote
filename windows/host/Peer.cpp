@@ -1,8 +1,12 @@
 #include "SmallContainers.h"
 #include "Tailnet.h"
+#include "LanDiscovery.h"
+#include "LanCredentials.h"
 #include "ServePorts.h"
 #include <windows.h>
 #include <winhttp.h>
+#include <wincrypt.h>
+#include <bcrypt.h>
 #include <algorithm>
 #include <cctype>
 #include <chrono>
@@ -123,6 +127,10 @@ std::vector<TailnetPeer> availableDesktops(
                 out.dns = peer.dns;
                 out.os = peer.os;
                 out.url = "https://" + serveAuthority(peer.dns, port);
+                out.tailscaleUrl = out.url;
+                out.installationId = response.root().str("installationId");
+                out.sharing = response.root().boolean("sharing", true);
+                out.acceptsRequests = response.root().boolean("acceptsRequests", false);
                 out.deviceType = response.root().str("deviceType", "laptop") == "desktop" ? "desktop" : "laptop";
                 out.available = true;
                 out.viewing = viewing;
@@ -203,6 +211,59 @@ std::vector<TailnetPeer> availableDesktops(
     }
 
     // Merge offline desktop peers that have a cached WoL MAC so the UI can wake them.
+    for (const auto& candidate : lan::discoverCandidates()) {
+        HINTERNET session = sharedSession();
+        if (!session) break;
+        std::wstring host(candidate.host.begin(), candidate.host.end());
+        Internet connection{WinHttpConnect(session, host.c_str(), candidate.port, 0)};
+        if (!connection.value) continue;
+        Internet query{WinHttpOpenRequest(connection.value, L"GET", L"/api/lan/device", nullptr, nullptr, nullptr, WINHTTP_FLAG_SECURE)};
+        if (!query.value) continue;
+        DWORD flags = SECURITY_FLAG_IGNORE_UNKNOWN_CA | SECURITY_FLAG_IGNORE_CERT_CN_INVALID;
+        DWORD disable = WINHTTP_DISABLE_REDIRECTS;
+        if (!WinHttpSetOption(query.value, WINHTTP_OPTION_SECURITY_FLAGS, &flags, sizeof(flags)) ||
+            !WinHttpSetOption(query.value, WINHTTP_OPTION_DISABLE_FEATURE, &disable, sizeof(disable))) continue;
+        const auto started = std::chrono::steady_clock::now();
+        // Discovery sends no secrets. Approval must independently compare the TLS
+        // fingerprint on both endpoints before any grant can be released.
+        if (!WinHttpSendRequest(query.value, nullptr, 0, nullptr, 0, 0, 0) || !WinHttpReceiveResponse(query.value, nullptr)) continue;
+        DWORD status = 0, size = sizeof(status);
+        if (!WinHttpQueryHeaders(query.value, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER,
+            nullptr, &status, &size, nullptr) || status != 200) continue;
+        std::string body; char bytes[2048]; DWORD count = 0;
+        bool readOk = true;
+        for (;;) {
+            if (!WinHttpReadData(query.value, bytes, sizeof(bytes), &count)) { readOk = false; break; }
+            if (!count) break;
+            body.append(bytes, count);
+            if (body.size() > 8192) { readOk = false; break; }
+        }
+        if (!readOk) continue;
+        auto response = JsonDoc::parse(body); auto device = response.root();
+        if (!response.isObject() || device.str("service") != "tailremote" || device.i32("version") != lan::kProtocolVersion ||
+            device.str("installationId") != candidate.installationId) continue;
+        TailnetPeer peer;
+        peer.installationId = candidate.installationId; peer.id = "lan:" + candidate.installationId;
+        peer.name = device.str("name", candidate.host); peer.dns = candidate.host; peer.os = "windows";
+        peer.lanUrl = "https://" + candidate.host + ":" + std::to_string(candidate.port);
+        peer.url = peer.lanUrl; peer.networkPath = "lan";
+        peer.deviceType = device.str("deviceType", "laptop");
+        peer.sharing = device.boolean("sharing"); peer.acceptsRequests = device.boolean("acceptsRequests");
+        PCCERT_CONTEXT certificate = nullptr; size = sizeof(certificate);
+        if (WinHttpQueryOption(query.value, WINHTTP_OPTION_SERVER_CERT_CONTEXT, &certificate, &size)) {
+            BYTE hash[32]; DWORD hashSize = sizeof(hash);
+            if (CryptHashCertificate2(BCRYPT_SHA256_ALGORITHM, 0, nullptr, certificate->pbCertEncoded, certificate->cbCertEncoded, hash, &hashSize)) {
+                std::string fingerprint; constexpr char hex[] = "0123456789abcdef";
+                for (BYTE b : hash) { fingerprint += hex[b >> 4]; fingerprint += hex[b & 15]; }
+                lan::CredentialVault vault;
+                for (const auto& permission : vault.list()) if (permission.outgoing && permission.installationId == peer.installationId && permission.fingerprint == fingerprint) peer.trusted = true;
+            }
+            CertFreeCertificateContext(certificate);
+        }
+        peer.latencyMs = std::max(1, static_cast<int>(std::chrono::duration_cast<std::chrono::milliseconds>(
+            std::chrono::steady_clock::now() - started).count()));
+        lan::mergeVerifiedPeer(found, std::move(peer));
+    }
     auto cached = wol::loadCachedPeers();
     if (!cached.empty()) {
         std::vector<std::string> onlineKeys;
@@ -210,15 +271,18 @@ std::vector<TailnetPeer> availableDesktops(
         for (const auto& p : found) {
             if (!p.id.empty()) onlineKeys.push_back(p.id);
             if (!p.dns.empty()) onlineKeys.push_back(p.dns);
+            if (!p.installationId.empty()) onlineKeys.push_back(p.installationId);
         }
         for (const auto& c : cached) {
             if (c.lan.empty()) continue;
             if ((!c.id.empty() && containsValue(onlineKeys, c.id)) ||
-                (!c.dns.empty() && containsValue(onlineKeys, c.dns))) {
+                (!c.dns.empty() && containsValue(onlineKeys, c.dns)) ||
+                (!c.installationId.empty() && containsValue(onlineKeys, c.installationId))) {
                 continue;
             }
             TailnetPeer offline;
             offline.id = c.id.empty() ? c.dns : c.id;
+            offline.installationId = c.installationId;
             offline.name = c.name.empty() ? c.dns : c.name;
             offline.dns = c.dns;
             offline.url = c.dns.empty() ? std::string() : ("https://" + c.dns + ":7443");

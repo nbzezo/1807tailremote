@@ -1,8 +1,89 @@
 #include "PanelState.h"
 #include "WinFs.h"
 #include "HttpClient.h"
+#include "LanClient.h"
+#include "LanHost.h"
+#include "DirectNetwork.h"
 
 namespace panel_ui {
+namespace {
+std::vector<std::shared_ptr<tv::lan::ViewerProxy>> lanViewers;
+void cacheLanWake(panel::Peer peer, std::shared_ptr<tv::lan::ViewerProxy> proxy) {
+    std::thread([peer = std::move(peer), proxy = std::move(proxy)] {
+        auto url = proxy->url(); URL_COMPONENTS parts{}; parts.dwStructSize = sizeof(parts);
+        if (!WinHttpCrackUrl(url.c_str(), 0, 0, &parts)) return;
+        panel::Internet session(WinHttpOpen(L"TailRemote", WINHTTP_ACCESS_TYPE_NO_PROXY, nullptr, nullptr, 0), WinHttpCloseHandle);
+        if (!session) return;
+        WinHttpSetTimeouts(session.get(), 2000, 2000, 2000, 3000);
+        panel::Internet connection(WinHttpConnect(session.get(), L"127.0.0.1", parts.nPort, 0), WinHttpCloseHandle);
+        if (!connection) return;
+        auto doc = panel::request(connection.get(), L"/api/lan-private/wake");
+        tv::TailnetPeer cached; cached.id = peer.id; cached.installationId = peer.installationId;
+        cached.name = tv::i18n::toUtf8(peer.name); cached.dns = tv::i18n::toUtf8(peer.dns); cached.deviceType = peer.deviceType;
+        doc.root().forEachArray([&](tv::JsonVal item) {
+            auto mac = tv::wol::normalizeMac(item.str("mac")); uint32_t ip = 0;
+            if (!mac || !tv::wol::parseIPv4(item.str("ip"), ip) || !tv::wol::isValidBroadcastIPv4(item.str("broadcast"))) return;
+            cached.lan.push_back({"", *mac, item.str("ip"), item.str("broadcast"), item.str("subnet")});
+        });
+        if (!cached.lan.empty()) tv::wol::cacheOnlinePeers({cached});
+    }).detach();
+}
+}
+namespace { std::atomic_bool lanApprovalBusy{false}; }
+void pollLanApproval() {
+    if (lanApprovalBusy.exchange(true)) return;
+    HWND owner = window;
+    std::thread([owner] {
+        auto pending = panel::lanLocalRequest(L"/api/lan/pending");
+        auto prompt = std::make_unique<LanApprovalPrompt>();
+        pending.root().forEachArray([&](tv::JsonVal item) {
+            if (!prompt->id.empty()) return;
+            prompt->id = item.str("requestId"); prompt->name = panel::wide(item.str("name"));
+            prompt->source = panel::wide(item.str("source")); prompt->code = panel::wide(item.str("code"));
+            prompt->remainingMs = item.i32("remainingMs");
+        });
+        if (!prompt->id.empty() && prompt->remainingMs > 0 && PostMessageW(owner, lanApprovalReady, 0, reinterpret_cast<LPARAM>(prompt.get())))
+            prompt.release();
+        else lanApprovalBusy = false;
+    }).detach();
+}
+void showLanApproval(LanApprovalPrompt* raw) {
+    std::unique_ptr<LanApprovalPrompt> prompt(raw);
+    bool vi = tv::resolvedLanguage() == "vi";
+    std::wstring content = prompt->name + L" (" + prompt->source + L")\n\n" +
+        (vi ? L"Đối chiếu mã trên cả hai máy: " : L"Compare this code on both computers: ") + prompt->code + L"\n\n" +
+        (vi ? L"Chấp nhận sẽ bật Share This PC cho toàn máy. Chia sẻ tiếp tục bật sau khi ngắt phiên; các máy khác có quyền hiện hành cũng có thể kết nối."
+            : L"Accepting turns on Share This PC for the whole computer. Sharing stays on after disconnecting; other computers with existing permission may also connect.");
+    TASKDIALOG_BUTTON buttons[] = {{IDYES, vi ? L"Chấp nhận" : L"Accept"}, {IDNO, vi ? L"Từ chối" : L"Reject"}};
+    TASKDIALOGCONFIG config{}; config.cbSize = sizeof(config); config.hwndParent = window;
+    config.dwFlags = TDF_CALLBACK_TIMER | TDF_ALLOW_DIALOG_CANCELLATION | TDF_POSITION_RELATIVE_TO_WINDOW;
+    config.pszWindowTitle = L"TailRemote LAN";
+    config.pszMainInstruction = vi ? L"Yêu cầu kết nối" : L"Connection request";
+    config.pszContent = content.c_str(); config.cButtons = 2; config.pButtons = buttons; config.nDefaultButton = IDNO;
+    config.pszVerificationText = vi ? L"Ghi nhớ máy này (không cho phép tự bật chia sẻ)" : L"Remember this computer (cannot turn on sharing automatically)";
+    struct PromptTimer { const LanApprovalPrompt* prompt; WPARAM checked = 0; } timer{prompt.get()};
+    config.lpCallbackData = reinterpret_cast<LONG_PTR>(&timer);
+    config.pfCallback = [](HWND dialog, UINT notification, WPARAM elapsed, LPARAM, LONG_PTR data) -> HRESULT {
+        auto& timer = *reinterpret_cast<PromptTimer*>(data);
+        if (notification != TDN_TIMER) return S_OK;
+        if (elapsed >= static_cast<WPARAM>(timer.prompt->remainingMs)) SendMessageW(dialog, TDM_CLICK_BUTTON, IDNO, 0);
+        else if (elapsed >= timer.checked + 500) {
+            timer.checked = elapsed; bool pending = false;
+            auto requests = panel::lanLocalRequest(L"/api/lan/pending");
+            requests.root().forEachArray([&](tv::JsonVal row) { if (row.str("requestId") == timer.prompt->id) pending = true; });
+            if (!pending) SendMessageW(dialog, TDM_CLICK_BUTTON, IDNO, 0);
+        }
+        return S_OK;
+    };
+    int result = IDNO; BOOL remember = FALSE; TaskDialogIndirect(&config, &result, nullptr, &remember);
+    auto decision = tv::MutJsonDoc::object(); decision.root().set("requestId", prompt->id).set("accept", result == IDYES).set("remember", remember != FALSE);
+    std::thread([body = decision.dump(), remember = remember != FALSE && result == IDYES, vi, owner = window] {
+        auto response = panel::lanLocalRequest(L"/api/lan/decision", body);
+        if (remember && response && !response.root().boolean("remembered"))
+            MessageBoxW(owner, vi ? L"Đã chấp nhận, nhưng không lưu được quyền kết nối." : L"Approved, but the connection permission could not be saved.", L"TailRemote", MB_ICONWARNING);
+        lanApprovalBusy = false;
+    }).detach();
+}
 namespace {
 std::wstring toLowerCopy(std::wstring_view s) {
     std::wstring out(s);
@@ -265,8 +346,6 @@ void sendDirectAction(std::string payload) {
 void beginDiscovery(bool background) {
     if (discovering || IsIconic(window))
         return;
-    if (background && model.url.empty() && model.directEnabled)
-        return;
     discovering = true;
     const bool progressive = peers.empty();
     auto owner = window;
@@ -350,9 +429,104 @@ bool openUrl(const std::wstring &url, bool appMode) {
     return (INT_PTR)ShellExecuteW(window, nullptr, url.c_str(), nullptr, nullptr, SW_SHOWNORMAL) > 32;
 }
 
-void connectPeer(size_t i) {
-    if (i >= peers.size())
+void connectLanPeer(panel::Peer peer) {
+    {
+        tv::lan::Endpoint endpoint;
+        bool vi = tv::resolvedLanguage() == "vi";
+        if (!tv::lan::parseEndpoint(peer.lanUrl, endpoint)) return;
+        endpoint.installationId = peer.installationId;
+        // Probe first; subsequent requests pin this certificate before writing.
+        auto device = tv::lan::requestJson(endpoint, "/api/lan/device");
+        if (device.status != 200 || device.body.root().str("installationId") != peer.installationId) {
+            MessageBoxW(window, vi ? L"Không xác minh được máy LAN." : L"Could not verify the LAN device.", L"TailRemote", MB_ICONWARNING); return;
+        }
+        std::string nonce = tv::generateDirectToken().substr(0, 32);
+        tv::lan::CredentialVault vault;
+        for (auto saved : vault.list()) {
+            if (!saved.outgoing || !saved.autoConnect || saved.installationId != peer.installationId || saved.fingerprint != device.fingerprint) continue;
+            auto resume = tv::MutJsonDoc::object();
+            resume.root().set("installationId", tv::lan::installationId()).set("credential", saved.credential).set("nonce", nonce);
+            auto granted = tv::lan::requestJson(endpoint, "/api/lan/resume", resume.dump(), saved.fingerprint);
+            if (granted.status == 200 && !granted.body.root().str("credential").empty()) {
+                saved.lastConnected = tv::lan::unixTimeMs(); vault.put(saved);
+                auto proxy = std::make_shared<tv::lan::ViewerProxy>(endpoint, saved.fingerprint, granted.body.root().str("credential"), device.body.root().str("tailscaleUrl"));
+                if (proxy->start() && openUrl(proxy->url(), true)) { cacheLanWake(peer, proxy); lanViewers.push_back(std::move(proxy)); }
+                return;
+            }
+            if (granted.status != 401 && granted.status != 409) {
+                MessageBoxW(window, vi ? L"Kết nối đã lưu không khả dụng." : L"The remembered connection is unavailable.", L"TailRemote", MB_ICONWARNING); return;
+            }
+            break;
+        }
+        auto body = tv::MutJsonDoc::object();
+        body.root().set("name", tv::deviceName()).set("installationId", tv::lan::installationId()).set("nonce", nonce);
+        auto started = tv::lan::requestJson(endpoint, "/api/lan/request", body.dump(), device.fingerprint);
+        auto requestId = started.body.root().str("requestId");
+        if (started.status != 202 || requestId.empty()) {
+            MessageBoxW(window, vi ? L"Máy kia không nhận yêu cầu hoặc đã giới hạn yêu cầu." : L"The other computer is not accepting requests or has rate limited this request.", L"TailRemote", MB_ICONWARNING); return;
+        }
+        struct Waiting {
+            std::atomic_bool cancelled{false}; std::atomic_int state{0}; std::string credential, rememberCredential;
+        };
+        auto waiting = std::make_shared<Waiting>();
+        auto poll = tv::MutJsonDoc::object(); poll.root().set("requestId", requestId).set("nonce", nonce);
+        std::string pollBody = poll.dump();
+        std::thread worker([waiting, endpoint, pin = device.fingerprint, pollBody] {
+            auto deadline = GetTickCount64() + 30000;
+            while (!waiting->cancelled && GetTickCount64() < deadline) {
+                auto result = tv::lan::requestJson(endpoint, "/api/lan/poll", pollBody, pin);
+                auto state = result.body.root().str("state");
+                if (result.status != 200 || (state != "pending" && state != "accepted")) { waiting->state = 2; break; }
+                if (state == "accepted") {
+                    waiting->credential = result.body.root().str("credential");
+                    waiting->rememberCredential = result.body.root().str("rememberCredential");
+                    waiting->state = waiting->credential.empty() ? 2 : 1; return;
+                }
+                Sleep(400);
+            }
+            tv::lan::requestJson(endpoint, "/api/lan/cancel", pollBody, pin);
+            waiting->state = 2;
+        });
+        auto code = panel::wide(tv::lan::comparisonCode(device.fingerprint, nonce, requestId));
+        std::wstring content = peer.name + L"\n\n" + (vi ? L"Đối chiếu mã trên cả hai máy: " : L"Compare this code on both computers: ") + code;
+        TASKDIALOG_BUTTON buttons[] = {{IDCANCEL, vi ? L"Hủy" : L"Cancel"}, {IDOK, vi ? L"Kết nối" : L"Connect"}};
+        TASKDIALOGCONFIG config{}; config.cbSize = sizeof(config); config.hwndParent = window;
+        config.pszWindowTitle = L"TailRemote LAN"; config.pszMainInstruction = vi ? L"Đang chờ chấp nhận" : L"Waiting for approval";
+        config.pszContent = content.c_str(); config.dwFlags = TDF_CALLBACK_TIMER | TDF_ALLOW_DIALOG_CANCELLATION;
+        config.cButtons = 2; config.pButtons = buttons; config.nDefaultButton = IDCANCEL;
+        config.lpCallbackData = reinterpret_cast<LONG_PTR>(waiting.get());
+        config.pfCallback = [](HWND dialog, UINT notification, WPARAM elapsed, LPARAM, LONG_PTR data) -> HRESULT {
+            auto* waiting = reinterpret_cast<Waiting*>(data);
+            if (notification == TDN_CREATED) SendMessageW(dialog, TDM_ENABLE_BUTTON, IDOK, FALSE);
+            if (notification == TDN_TIMER) {
+                if (waiting->state == 1) { SendMessageW(dialog, TDM_ENABLE_BUTTON, IDOK, TRUE); SendMessageW(dialog, TDM_CLICK_BUTTON, IDOK, 0); }
+                else if (waiting->state == 2 || elapsed >= 30000) SendMessageW(dialog, TDM_CLICK_BUTTON, IDCANCEL, 0);
+            }
+            return S_OK;
+        };
+        int result = IDCANCEL; TaskDialogIndirect(&config, &result, nullptr, nullptr);
+        waiting->cancelled = result != IDOK;
+        worker.join();
+        if (result != IDOK || waiting->state != 1) {
+            tv::lan::requestJson(endpoint, "/api/lan/cancel", pollBody, device.fingerprint); return;
+        }
+        auto proxy = std::make_shared<tv::lan::ViewerProxy>(endpoint, device.fingerprint, waiting->credential, device.body.root().str("tailscaleUrl"));
+        if (!waiting->rememberCredential.empty()) {
+            tv::lan::Permission permission; permission.installationId = peer.installationId; permission.name = tv::i18n::toUtf8(peer.name);
+            permission.credential = waiting->rememberCredential; permission.fingerprint = device.fingerprint; permission.outgoing = true;
+            permission.lastConnected = tv::lan::unixTimeMs();
+            if (!vault.put(permission)) MessageBoxW(window, vi ? L"Đã chấp nhận, nhưng không lưu được quyền kết nối." : L"Approved, but the connection permission could not be saved.", L"TailRemote", MB_ICONWARNING);
+        }
+        if (proxy->start() && openUrl(proxy->url(), true)) {
+            if (!waiting->rememberCredential.empty()) cacheLanWake(peer, proxy);
+            lanViewers.push_back(std::move(proxy));
+        }
         return;
+    }
+}
+void connectPeer(size_t i) {
+    if (i >= peers.size()) return;
+    if (!peers[i].lanUrl.empty()) { connectLanPeer(peers[i]); return; }
     const ULONGLONG now = GetTickCount64();
     if (isPeerConnecting(peers[i].dns))
         return;
@@ -417,6 +591,7 @@ void wakePeerAt(size_t i) {
 }
 
 void activate(int id) {
+    if (id == LanSettings) { showLanSettings(); return; }
     if (!id || !controls[id].visible || !controls[id].enabled) return;
     if (id >= FirstPeer) {
         size_t idx = size_t(id - FirstPeer);

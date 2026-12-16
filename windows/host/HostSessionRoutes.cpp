@@ -69,7 +69,7 @@ void registerSessionRoutes(http::Server& srv, bool isDirect, const bool& test,
                            SessionMap& sessions, DirectConfig& directCfg,
                            std::string& lastSessionError, uint64_t& lastSessionErrorAtMs,
                            std::optional<std::chrono::steady_clock::time_point>& idleSince) {
-    auto ownerOf = [isDirect](const Req& r) { return isDirect ? directPeerIP(r) : peerIP(r); };
+    auto ownerOf = [isDirect](const Req& r) { return !r.lanOwner.empty() ? r.lanOwner : (isDirect ? directPeerIP(r) : peerIP(r)); };
     auto control = [&, ownerOf](const Req& r, Res& res){
         std::vector<std::shared_ptr<Session>> kicked;
         bool active = false;
@@ -121,11 +121,12 @@ void registerSessionRoutes(http::Server& srv, bool isDirect, const bool& test,
         {
             std::lock_guard lock(mutex);
             if (sessions.size() >= 8) return replyError(res, "Host session limit reached", 429);
+            if (r.hostPaused && r.hostPaused->load()) return replyError(res, "Connections are paused", 403);
             if (isDirect) {
                 if (!directCfg.enabled || !isDirectCookieValid(r, directCfg.token)) {
                     return replyError(res, "Authentication required.", 401);
                 }
-                ip = resolveDirectHostIP(r.get_header_value("Host"), owner);
+                ip = resolveDirectHostIP(r.get_header_value("Host"), r.lanOwner.empty() ? owner : r.remote_addr);
                 if (ip.empty()) return replyError(res, "No active IPv4 interface available for Direct Network.", 500);
             } else {
                 ip = net.ip;
@@ -152,7 +153,9 @@ void registerSessionRoutes(http::Server& srv, bool isDirect, const bool& test,
         const char* rejectMsg = nullptr;
         {
             std::lock_guard lock(mutex);
-            if (sessions.size() >= 8) {
+            if (r.hostPaused && r.hostPaused->load()) {
+                rejectStatus = 403; rejectMsg = "Connections are paused";
+            } else if (sessions.size() >= 8) {
                 rejectStatus = 429;
                 rejectMsg = "Host session limit reached";
             } else if (isDirect && (!directCfg.enabled || !isDirectCookieValid(r, directCfg.token))) {
@@ -230,7 +233,9 @@ void registerSessionRoutes(http::Server& srv, bool isDirect, const bool& test,
             }
             if (r.method == "DELETE") sessions.erase(i);
         }
-        if (r.method == "DELETE") return replyEmpty(res);
+        if (r.method == "DELETE") {
+            return replyEmpty(res);
+        }
         if (r.method == "POST" && r.path.ends_with("/stream")) {
             const auto bodyDoc = parseBody(r.body);
             if (!bodyDoc) return replyError(res, "Invalid JSON body", 400);
