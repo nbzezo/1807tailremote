@@ -25,6 +25,10 @@ on:
         description: 'Create GitHub Release as a draft (e.g. before swapping in signed Windows binaries)'
         type: boolean
         default: false
+      unsigned_windows:
+        description: 'Publish Windows artifacts without Authenticode signing'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -250,6 +254,7 @@ jobs:
           ) | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
 
       - name: Check SignPath secrets
+        if: inputs.unsigned_windows != true
         shell: pwsh
         env:
           SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
@@ -260,6 +265,7 @@ jobs:
           }
 
       - name: Upload unsigned Windows artifacts for SignPath
+        if: inputs.unsigned_windows != true
         id: signpath_artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -270,6 +276,7 @@ jobs:
           if-no-files-found: error
 
       - name: Submit Windows artifacts to SignPath.io
+        if: inputs.unsigned_windows != true
         uses: signpath/github-action-submit-signing-request@c92b958760219087e01f8d67a1669ed57afe2627 # v2.3
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
@@ -282,11 +289,21 @@ jobs:
           output-artifact-directory: dist-signed
 
       - name: Signed Windows installer size ledger
+        if: inputs.unsigned_windows != true
         shell: pwsh
         run: |
           $setup = 'dist-signed/1807TailRemote-${{ needs.meta.outputs.version }}-windows-x64-setup.exe'
           $setupBytes = (Get-Item -LiteralPath $setup).Length
           "Signed Windows setup.exe: $setupBytes bytes." >> $env:GITHUB_STEP_SUMMARY
+
+      - name: Stage explicitly requested unsigned Windows artifacts
+        if: inputs.unsigned_windows == true
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path dist-signed -Force | Out-Null
+          Copy-Item "dist/1807TailRemote-${{ needs.meta.outputs.version }}-windows-x64.zip" dist-signed/
+          Copy-Item "dist/1807TailRemote-${{ needs.meta.outputs.version }}-windows-x64-setup.exe" dist-signed/
+          "Windows artifacts are unsigned by explicit release request." >> $env:GITHUB_STEP_SUMMARY
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
