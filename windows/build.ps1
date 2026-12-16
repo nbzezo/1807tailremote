@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
     [ValidateSet('x64')][string]$Architecture='x64',
-    [string]$Version='2.0.5',
+    [string]$Version='2.0.6',
     [string]$Cache=(Join-Path $env:LOCALAPPDATA 'TailRemoteBuild'),
     [switch]$Tests,
     [switch]$UnitTests,

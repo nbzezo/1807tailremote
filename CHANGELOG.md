@@ -5,6 +5,19 @@ Each release section is the single source of truth for GitHub Release notes (ext
 
 ## Unreleased
 
+## v2.0.6 (2026-12-16)
+
+### Highlights
+- Windows My Devices discovers TailRemote computers on the local network independently of Tailscale and merges duplicate routes.
+- Request access while sharing is off, approve on the receiving computer, and optionally remember permission for future connections.
+- Manage trusted devices, revoke access, pause connections, add a computer by IP, and wake remembered LAN computers.
+- LAN connections use HTTPS with certificate pinning and Windows-protected stored credentials.
+
+### Validation and limitations
+- Windows x64 Release build and all 19 automated tests passed.
+- Physical two-computer multicast, firewall, WebRTC, clipboard, file transfer and live network-switch checks remain unverified.
+- LAN discovery is enabled by default. Accepting a request can enable global sharing, which stays enabled after disconnect. Commercial-release hardening is tracked in docs/TECH_DEBT.md.
+
 ## v2.0.5 (2026-12-15)
 
 ### Highlights
